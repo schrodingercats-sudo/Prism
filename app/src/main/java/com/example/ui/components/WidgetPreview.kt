@@ -1,0 +1,354 @@
+package com.example.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.model.DisplayMode
+import com.example.model.SystemSnapshot
+import com.example.model.TelemetryFormatter
+import com.example.model.WidgetConfig
+import com.example.model.WidgetMetricKey
+import com.example.model.WidgetSizePreset
+import com.example.ui.theme.PrismTextStyles
+import com.example.ui.theme.resolvePrismColors
+
+@Composable
+fun WidgetPreview(
+    config: WidgetConfig,
+    snapshot: SystemSnapshot?,
+    modifier: Modifier = Modifier
+) {
+    val systemDark = isSystemInDarkTheme()
+    val palette = resolvePrismColors(config.themeMode, systemDark)
+        .withAccentPreset(config.accentPreset)
+
+    val baseBg = config.customBackgroundColor?.let { Color(it) } ?: palette.cardBackground
+    val cardBg = baseBg.copy(alpha = config.backgroundOpacity.coerceIn(0.35f, 1f))
+    val corner = config.cornerRadiusDp.dp
+
+    val ramPct = snapshot?.memory?.utilizationPercent?.value
+    val storagePct = snapshot?.storage?.utilizationPercent?.value
+    val battPct = snapshot?.battery?.levelPercent?.value
+    val battTemp = snapshot?.battery?.temperatureCelsius?.value
+    val downBps = snapshot?.network?.downloadBytesPerSec?.value
+    val upBps = snapshot?.network?.uploadBytesPerSec?.value
+    val uptimeMs = snapshot?.deviceInfo?.uptimeMillis?.value
+    val capturedAt = snapshot?.capturedAtMillis ?: 0L
+
+    val maxPreviewWidth = when (config.sizePreset) {
+        WidgetSizePreset.SMALL_2X2 -> 196.dp
+        else -> 360.dp
+    }
+
+    Box(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            modifier = Modifier
+                .widthIn(max = maxPreviewWidth)
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(corner),
+            color = cardBg,
+            border = BorderStroke(1.dp, palette.cardBorder)
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                // Header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Memory,
+                            contentDescription = null,
+                            tint = palette.memoryAccent,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = if (config.sizePreset == WidgetSizePreset.SMALL_2X2) "Prism" else "System overview",
+                            style = PrismTextStyles.metricLabel,
+                            color = palette.primaryText,
+                            maxLines = 1
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (config.showTimestamp) {
+                            Text(
+                                text = if (capturedAt > 0L) TelemetryFormatter.formatShortClock(capturedAt) else "—",
+                                style = PrismTextStyles.microMono,
+                                color = palette.mutedText
+                            )
+                        }
+                        if (config.sizePreset != WidgetSizePreset.SMALL_2X2) {
+                            Icon(
+                                imageVector = Icons.Outlined.Refresh,
+                                contentDescription = null,
+                                tint = palette.secondaryText,
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
+                    }
+                }
+
+                when (config.sizePreset) {
+                    WidgetSizePreset.SMALL_2X2 -> {
+                        val metrics = config.visibleMetrics.take(3)
+                        metrics.forEach { key ->
+                            val (label, value, frac, color) = resolveWidgetMetric(
+                                key, ramPct, storagePct, battPct, battTemp, downBps, uptimeMs, palette
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(label, style = PrismTextStyles.microMono, color = palette.secondaryText)
+                                    Text(value, style = PrismTextStyles.legendValue, color = palette.primaryText)
+                                }
+                                if (frac != null) {
+                                    SegmentedProgressBar(
+                                        segments = listOf(BarSegment(label, frac, color)),
+                                        barHeight = 4.dp,
+                                        trackColor = palette.inactiveBlock
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    WidgetSizePreset.MEDIUM_4X2 -> {
+                        val topMetrics = config.visibleMetrics.take(4)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            topMetrics.forEach { key ->
+                                val (label, value, _, _) = resolveWidgetMetric(
+                                    key, ramPct, storagePct, battPct, battTemp, downBps, uptimeMs, palette
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(label, style = PrismTextStyles.microMono, color = palette.secondaryText, maxLines = 1)
+                                    Text(value, style = PrismTextStyles.compactMetric, color = palette.primaryText, maxLines = 1)
+                                }
+                            }
+                        }
+                        SegmentedProgressBar(
+                            segments = listOf(
+                                BarSegment("RAM", (ramPct ?: 0f) / 100f, palette.memoryAccent),
+                                BarSegment("Storage", (storagePct ?: 0f) / 100f, palette.storageAccent),
+                                BarSegment("Battery", (battPct ?: 0) / 100f, palette.batteryAccent)
+                            ),
+                            barHeight = 6.dp,
+                            trackColor = palette.inactiveBlock
+                        )
+                    }
+
+                    WidgetSizePreset.LARGE_4X4, WidgetSizePreset.EXTENDED_4X5 -> {
+                        val topMetrics = config.visibleMetrics.take(4)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            topMetrics.forEach { key ->
+                                val (label, value, _, _) = resolveWidgetMetric(
+                                    key, ramPct, storagePct, battPct, battTemp, downBps, uptimeMs, palette
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(label, style = PrismTextStyles.microMono, color = palette.secondaryText, maxLines = 1)
+                                    Text(
+                                        value,
+                                        style = PrismTextStyles.compactMetric,
+                                        color = palette.primaryText,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+
+                        HorizontalDivider(color = palette.divider, thickness = 1.dp)
+
+                        // Memory grid preview
+                        val cols = config.gridDensity.columns
+                        val rows = config.gridDensity.rows
+                        val filled = snapshot?.memory?.filledCells(cols * rows) ?: 0
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Memory", style = PrismTextStyles.metricLabel, color = palette.primaryText)
+                            Text(
+                                text = "${TelemetryFormatter.formatBytes(snapshot?.memory?.usedBytes?.value ?: -1L)} of ${TelemetryFormatter.formatBytes(snapshot?.memory?.totalBytes?.value ?: -1L)}",
+                                style = PrismTextStyles.microMono,
+                                color = palette.secondaryText
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            ResourceAllocationGrid(
+                                filledCells = filled,
+                                columns = cols,
+                                rows = rows,
+                                filledColor = palette.memoryAccent,
+                                inactiveColor = palette.inactiveBlock,
+                                warningThresholdFraction = snapshot?.memory?.warningThresholdFraction(),
+                                warningColor = palette.temperatureAccent,
+                                modifier = Modifier
+                                    .weight(1.4f)
+                                    .height(if (config.displayMode == DisplayMode.COMPACT) 64.dp else 84.dp)
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                MiniLegendPreviewRow("Used", TelemetryFormatter.formatBytes(snapshot?.memory?.usedBytes?.value ?: -1L), palette.memoryAccent, palette.secondaryText, palette.primaryText)
+                                MiniLegendPreviewRow("Avail", TelemetryFormatter.formatBytes(snapshot?.memory?.availableBytes?.value ?: -1L), palette.inactiveBlock, palette.secondaryText, palette.primaryText)
+                                MiniLegendPreviewRow("State", snapshot?.memory?.pressure?.value?.label ?: "—", palette.batteryAccent, palette.secondaryText, palette.primaryText)
+                            }
+                        }
+
+                        // Storage & Battery strip
+                        SegmentedProgressBar(
+                            segments = listOf(
+                                BarSegment("Storage", (storagePct ?: 0f) / 100f, palette.storageAccent)
+                            ),
+                            barHeight = 5.dp,
+                            trackColor = palette.inactiveBlock
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Storage ${TelemetryFormatter.formatPercent(storagePct)}",
+                                style = PrismTextStyles.microMono,
+                                color = palette.secondaryText
+                            )
+                            Text(
+                                text = "Battery ${battPct?.let { "$it%" } ?: "—"} · ${TelemetryFormatter.formatTemperature(battTemp)}",
+                                style = PrismTextStyles.microMono,
+                                color = palette.secondaryText
+                            )
+                        }
+
+                        if (config.sizePreset == WidgetSizePreset.EXTENDED_4X5) {
+                            HorizontalDivider(color = palette.divider, thickness = 1.dp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                val netText = if (downBps != null && upBps != null) {
+                                    "↓ ${TelemetryFormatter.formatThroughput(downBps)} · ↑ ${TelemetryFormatter.formatThroughput(upBps)}"
+                                } else {
+                                    snapshot?.network?.connectionType?.value ?: "Network —"
+                                }
+                                Text(
+                                    text = netText,
+                                    style = PrismTextStyles.microMono,
+                                    color = palette.networkAccent,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Up ${TelemetryFormatter.formatUptime(uptimeMs)}",
+                                    style = PrismTextStyles.microMono,
+                                    color = palette.secondaryText
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniLegendPreviewRow(
+    label: String,
+    value: String,
+    dotColor: Color,
+    labelColor: Color,
+    valueColor: Color
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .background(dotColor, RoundedCornerShape(1.5.dp))
+            )
+            Text(label, style = PrismTextStyles.microMono, color = labelColor)
+        }
+        Text(value, style = PrismTextStyles.microMono, color = valueColor)
+    }
+}
+
+private data class Quad(val label: String, val value: String, val frac: Float?, val color: Color)
+
+private fun resolveWidgetMetric(
+    key: WidgetMetricKey,
+    ramPct: Float?,
+    storagePct: Float?,
+    battPct: Int?,
+    battTemp: Float?,
+    downBps: Float?,
+    uptimeMs: Long?,
+    palette: com.example.ui.theme.PrismColors
+): Quad = when (key) {
+    WidgetMetricKey.RAM -> Quad("RAM", TelemetryFormatter.formatPercent(ramPct), (ramPct ?: 0f) / 100f, palette.memoryAccent)
+    WidgetMetricKey.STORAGE -> Quad("Storage", TelemetryFormatter.formatPercent(storagePct), (storagePct ?: 0f) / 100f, palette.storageAccent)
+    WidgetMetricKey.BATTERY -> Quad("Battery", battPct?.let { "$it%" } ?: "—", (battPct ?: 0) / 100f, palette.batteryAccent)
+    WidgetMetricKey.BATTERY_TEMP -> Quad("Batt Temp", TelemetryFormatter.formatTemperature(battTemp), ((battTemp ?: 0f) / 60f).coerceIn(0f, 1f), palette.temperatureAccent)
+    WidgetMetricKey.NETWORK -> Quad("Down", downBps?.let { TelemetryFormatter.formatThroughput(it) } ?: "—", null, palette.networkAccent)
+    WidgetMetricKey.UPTIME -> Quad("Uptime", TelemetryFormatter.formatUptime(uptimeMs), null, palette.secondaryText)
+}

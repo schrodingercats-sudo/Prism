@@ -1,3 +1,50 @@
 <resources>
-    <string name="app_name">My Application</string>
+    <string name="app_name">Prism</string>
+
+    <!-- Navigation -->
+    <string name="nav_overview">Overview</string>
+    <string name="nav_activity">Activity</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Widget Picker Labels & Descriptions -->
+    <string name="widget_small_label">Prism Small (2×2)</string>
+    <string name="widget_small_desc">Compact RAM, battery, and battery temperature monitor with resource bars.</string>
+    <string name="widget_medium_label">Prism Medium (4×2)</string>
+    <string name="widget_medium_desc">System overview with RAM, storage, battery percentage, segmented bar, and refresh action.</string>
+    <string name="widget_large_label">Prism Large (4×4)</string>
+    <string name="widget_large_desc">System overview paired with a 200-cell memory allocation grid, storage bar, and battery readout.</string>
+    <string name="widget_extended_label">Prism Extended (4×5)</string>
+    <string name="widget_extended_desc">Full telemetry card with memory grid, storage, battery, timestamped network throughput, and device uptime.</string>
+    <string name="widget_config_title">Configure Prism Widget</string>
+    <string name="widget_refresh_cd">Refresh system metrics</string>
+    <string name="widget_open_dashboard_cd">Open Prism dashboard</string>
+
+    <!-- Dashboard Section Titles -->
+    <string name="section_system_overview">System overview</string>
+    <string name="section_memory">Memory allocation</string>
+    <string name="section_cpu">CPU &amp; thermals</string>
+    <string name="section_storage">Internal storage</string>
+    <string name="section_battery">Battery</string>
+    <string name="section_network">Network activity</string>
+    <string name="section_device_info">Device information</string>
+    <string name="section_app_activity">Application activity</string>
+    <string name="section_monitoring_history">Monitoring history</string>
+    <string name="section_widget_studio">Widget customizer</string>
+    <string name="section_permissions_privacy">Permissions &amp; privacy</string>
+
+    <!-- Common Actions & States -->
+    <string name="action_refresh">Refresh</string>
+    <string name="action_enable_usage_access">Enable Usage Access</string>
+    <string name="action_save_widget">Apply to widget</string>
+    <string name="action_clear_history">Clear history</string>
+    <string name="state_unavailable">Unavailable</string>
+    <string name="state_restricted">Restricted by Android</string>
+    <string name="state_permission_denied">Permission required</string>
+    <string name="state_loading">Sampling…</string>
+    <string name="state_stale">Stale sample</string>
+
+    <!-- Explanatory Notes -->
+    <string name="memory_reclaimable_note">Available memory reported by Android includes reclaimable cache and buffers, not solely unused RAM.</string>
+    <string name="usage_access_rationale">Prism uses Android Usage Access strictly offline to show historical foreground app usage. Modern Android restricts third-party apps from inspecting other apps\' live RAM, CPU, or background services, and Prism does not terminate or kill other apps.</string>
+    <string name="offline_privacy_statement">100% local and offline. No accounts, no cloud telemetry, no analytics, and no internet permission required.</string>
 </resources>
