@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Subtle outer refractive rim (brighter along top edge, softer along bottom) -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="#22FFFFFF"
+                android:startColor="#78FFFFFF" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+    <!-- Translucent dark Liquid Glass fill -->
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:centerColor="#D110141C"
+                android:endColor="#CC0D181E"
+                android:startColor="#D91B253A" />
+            <corners android:radius="23dp" />
+        </shape>
+    </item>
+    <!-- Delicate top specular highlight wash -->
+    <item
+        android:bottom="28dp"
+        android:left="1.5dp"
+        android:right="1.5dp"
+        android:top="1.5dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="#00FFFFFF"
+                android:startColor="#1EFFFFFF" />
+            <corners
+                android:bottomLeftRadius="0dp"
+                android:bottomRightRadius="0dp"
+                android:topLeftRadius="22.5dp"
+                android:topRightRadius="22.5dp" />
+        </shape>
+    </item>
+</layer-list>

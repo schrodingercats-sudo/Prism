@@ -6,15 +6,15 @@
     <string name="nav_activity">Activity</string>
     <string name="nav_settings">Settings</string>
 
-    <!-- Widget Picker Labels & Descriptions -->
-    <string name="widget_small_label">Prism Small (2×2)</string>
-    <string name="widget_small_desc">Compact RAM, battery, and battery temperature monitor with resource bars.</string>
-    <string name="widget_medium_label">Prism Medium (4×2)</string>
-    <string name="widget_medium_desc">System overview with RAM, storage, battery percentage, segmented bar, and refresh action.</string>
-    <string name="widget_large_label">Prism Large (4×4)</string>
-    <string name="widget_large_desc">System overview paired with a 200-cell memory allocation grid, storage bar, and battery readout.</string>
-    <string name="widget_extended_label">Prism Extended (4×5)</string>
-    <string name="widget_extended_desc">Full telemetry card with memory grid, storage, battery, timestamped network throughput, and device uptime.</string>
+    <!-- Clean Widget Picker Labels (no parentheses so OxygenOS never renders "()") -->
+    <string name="widget_small_label">Prism Small</string>
+    <string name="widget_small_desc">RAM, battery, and battery temperature with compact resource bars.</string>
+    <string name="widget_medium_label">Prism Medium</string>
+    <string name="widget_medium_desc">Balanced overview with RAM, storage, battery, temperature, and mini memory bar.</string>
+    <string name="widget_large_label">Prism Large</string>
+    <string name="widget_large_desc">System overview paired with a 200-cell memory allocation grid, storage, and battery.</string>
+    <string name="widget_extended_label">Prism Extended</string>
+    <string name="widget_extended_desc">Full telemetry card with memory grid, storage, battery, network throughput, and uptime.</string>
     <string name="widget_config_title">Configure Prism Widget</string>
     <string name="widget_refresh_cd">Refresh system metrics</string>
     <string name="widget_open_dashboard_cd">Open Prism dashboard</string>
@@ -29,7 +29,7 @@
     <string name="section_device_info">Device information</string>
     <string name="section_app_activity">Application activity</string>
     <string name="section_monitoring_history">Monitoring history</string>
-    <string name="section_widget_studio">Widget customizer</string>
+    <string name="section_widget_studio">Widget studio</string>
     <string name="section_permissions_privacy">Permissions &amp; privacy</string>
 
     <!-- Common Actions & States -->

@@ -1,8 +1,10 @@
 package com.example.widget
 
 import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
+import android.os.Build
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.data.PrismGraph
@@ -29,6 +31,27 @@ class WidgetUpdateWorker(
             LargeSystemWidgetProvider::class.java to WidgetSizePreset.LARGE_4X4,
             ExtendedSystemWidgetProvider::class.java to WidgetSizePreset.EXTENDED_4X5
         )
+
+        /**
+         * Registers rich generated RemoteViews previews in the Android 15+ widget picker
+         * for all four Prism widget providers. Static sample data is strictly confined to
+         * preview rendering; installed widgets always display live device telemetry.
+         */
+        fun registerGeneratedPreviews(context: Context) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+            val appWidgetManager = AppWidgetManager.getInstance(context) ?: return
+            ALL_PROVIDERS.forEach { (providerClass, preset) ->
+                runCatching {
+                    val component = ComponentName(context, providerClass)
+                    val previewViews = PrismWidgetRenderer.buildPreviewRemoteViews(context, preset)
+                    appWidgetManager.setWidgetPreview(
+                        component,
+                        AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN,
+                        previewViews
+                    )
+                }
+            }
+        }
 
         suspend fun refreshAllActiveWidgets(context: Context): Int {
             val appWidgetManager = AppWidgetManager.getInstance(context) ?: return 0

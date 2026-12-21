@@ -8,15 +8,32 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.example.model.GlassIntensity
 import com.example.model.ThemeMode
 
 val LocalPrismColors = staticCompositionLocalOf { DarkCharcoalPrismColors }
+val LocalGlassTokens = staticCompositionLocalOf {
+    GlassDesignTokens.forIntensity(GlassIntensity.BOLD, isDark = true)
+}
+val LocalMotionTokens = staticCompositionLocalOf {
+    MotionTokens(reducedMotion = false, hapticFeedback = true)
+}
 
 object PrismTheme {
     val colors: PrismColors
         @Composable
         @ReadOnlyComposable
         get() = LocalPrismColors.current
+
+    val glass: GlassDesignTokens
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalGlassTokens.current
+
+    val motion: MotionTokens
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalMotionTokens.current
 }
 
 fun resolvePrismColors(themeMode: ThemeMode, systemDark: Boolean): PrismColors {
@@ -31,10 +48,15 @@ fun resolvePrismColors(themeMode: ThemeMode, systemDark: Boolean): PrismColors {
 @Composable
 fun PrismAppTheme(
     themeMode: ThemeMode = ThemeMode.DARK,
+    glassIntensity: GlassIntensity = GlassIntensity.BOLD,
+    reducedMotion: Boolean = false,
+    hapticFeedback: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val systemDark = isSystemInDarkTheme()
     val prismColors = resolvePrismColors(themeMode, systemDark)
+    val glassTokens = GlassDesignTokens.forIntensity(glassIntensity, prismColors.isDark)
+    val motionTokens = MotionTokens(reducedMotion = reducedMotion, hapticFeedback = hapticFeedback)
 
     val materialScheme = if (prismColors.isDark) {
         darkColorScheme(
@@ -70,7 +92,11 @@ fun PrismAppTheme(
         )
     }
 
-    CompositionLocalProvider(LocalPrismColors provides prismColors) {
+    CompositionLocalProvider(
+        LocalPrismColors provides prismColors,
+        LocalGlassTokens provides glassTokens,
+        LocalMotionTokens provides motionTokens
+    ) {
         MaterialTheme(
             colorScheme = materialScheme,
             typography = Typography,

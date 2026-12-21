@@ -16,11 +16,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Widgets
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,16 +38,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.model.AppPreferences
+import com.example.model.GlassIntensity
 import com.example.model.MetricStatus
 import com.example.model.SystemSnapshot
 import com.example.model.ThemeMode
 import com.example.model.WidgetConfig
-import com.example.ui.components.CompactOutlineButton
+import com.example.ui.components.GlassButton
+import com.example.ui.components.GlassCard
+import com.example.ui.components.GlassToggle
 import com.example.ui.components.KeyValueRow
-import com.example.ui.components.MetricCard
 import com.example.ui.components.StatusIndicator
 import com.example.ui.theme.PrismTextStyles
 import com.example.ui.theme.PrismTheme
@@ -56,9 +63,14 @@ fun SettingsScreen(
     widgetConfigs: Map<Int, WidgetConfig>,
     hasUsagePermission: Boolean,
     onThemeChange: (ThemeMode) -> Unit,
+    onGlassIntensityChange: (GlassIntensity) -> Unit,
+    onReducedMotionChange: (Boolean) -> Unit,
+    onHapticFeedbackChange: (Boolean) -> Unit,
     onSamplingIntervalChange: (Int) -> Unit,
     onSaveWidgetConfig: (WidgetConfig) -> Unit,
     onRefreshAllWidgets: () -> Unit,
+    listState: LazyListState = rememberLazyListState(),
+    bottomContentPadding: Dp = 108.dp,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -88,17 +100,23 @@ fun SettingsScreen(
         contentAlignment = Alignment.TopCenter
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 720.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 12.dp,
+                bottom = bottomContentPadding
+            ),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(key = "settings_header") {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 4.dp),
+                        .padding(horizontal = 4.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -109,12 +127,12 @@ fun SettingsScreen(
                             color = colors.primaryText
                         )
                         Text(
-                            text = "Widget studio, dashboard themes & permissions",
+                            text = "Liquid Glass, widgets & privacy",
                             style = PrismTextStyles.supporting,
                             color = colors.secondaryText
                         )
                     }
-                    CompactOutlineButton(
+                    GlassButton(
                         text = "Sync widgets",
                         icon = Icons.Outlined.Refresh,
                         onClick = onRefreshAllWidgets,
@@ -123,11 +141,130 @@ fun SettingsScreen(
                 }
             }
 
+            item(key = "liquid_glass_prefs_card") {
+                GlassCard(
+                    title = "Appearance & Liquid Glass",
+                    icon = Icons.Outlined.AutoAwesome,
+                    iconTint = colors.memoryAccent
+                ) {
+                    Text(
+                        text = "Theme",
+                        style = PrismTextStyles.metricLabel,
+                        color = colors.secondaryText
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        ThemeMode.entries.forEach { mode ->
+                            SelectChip(
+                                label = mode.label,
+                                selected = appPreferences.themeMode == mode,
+                                onClick = { onThemeChange(mode) },
+                                modifier = Modifier.testTag("app_theme_${mode.name.lowercase()}")
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Text(
+                        text = "Glass refraction intensity",
+                        style = PrismTextStyles.metricLabel,
+                        color = colors.secondaryText
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        GlassIntensity.entries.forEach { intensity ->
+                            SelectChip(
+                                label = intensity.label,
+                                selected = appPreferences.glassIntensity == intensity,
+                                onClick = { onGlassIntensityChange(intensity) },
+                                modifier = Modifier.testTag("glass_intensity_${intensity.name.lowercase()}")
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 12.dp),
+                        color = colors.glassSpecular.copy(alpha = if (colors.isDark) 0.10f else 0.45f),
+                        thickness = 0.8.dp
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Reduced motion", style = PrismTextStyles.metricLabel, color = colors.primaryText)
+                            Text("Freezes ambient drift & shortens transitions", style = PrismTextStyles.supporting, color = colors.mutedText)
+                        }
+                        GlassToggle(
+                            checked = appPreferences.reducedMotion,
+                            onCheckedChange = onReducedMotionChange,
+                            modifier = Modifier.testTag("toggle_reduced_motion")
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Haptic feedback", style = PrismTextStyles.metricLabel, color = colors.primaryText)
+                            Text("Subtle tactile clicks on navigation & toggles", style = PrismTextStyles.supporting, color = colors.mutedText)
+                        }
+                        GlassToggle(
+                            checked = appPreferences.hapticFeedback,
+                            onCheckedChange = onHapticFeedbackChange,
+                            modifier = Modifier.testTag("toggle_haptic_feedback")
+                        )
+                    }
+                }
+            }
+
+            item(key = "polling_prefs_card") {
+                GlassCard(
+                    title = "Dashboard polling",
+                    icon = Icons.Outlined.Palette,
+                    iconTint = colors.storageAccent
+                ) {
+                    Text(
+                        text = "Foreground refresh interval",
+                        style = PrismTextStyles.metricLabel,
+                        color = colors.secondaryText
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(1, 2, 5).forEach { sec ->
+                            SelectChip(
+                                label = "${sec}s",
+                                selected = appPreferences.dashboardSamplingSeconds == sec,
+                                onClick = { onSamplingIntervalChange(sec) }
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Live polling runs only while Prism is visible and suspends immediately when backgrounded.",
+                        style = PrismTextStyles.supporting,
+                        color = colors.mutedText
+                    )
+                }
+            }
+
             item(key = "widget_studio_card") {
-                MetricCard(
+                GlassCard(
                     title = stringResource(R.string.section_widget_studio),
                     icon = Icons.Outlined.Widgets,
-                    iconTint = colors.memoryAccent,
+                    iconTint = colors.networkAccent,
                     trailingText = savedBanner ?: if (selectedWidgetId == 0) "Default" else "Widget #$selectedWidgetId",
                     modifier = Modifier.testTag("widget_studio_card")
                 ) {
@@ -175,59 +312,8 @@ fun SettingsScreen(
                 }
             }
 
-            item(key = "dashboard_prefs_card") {
-                MetricCard(
-                    title = "Dashboard appearance & polling",
-                    icon = Icons.Outlined.Palette,
-                    iconTint = colors.storageAccent
-                ) {
-                    Text(
-                        text = "Application theme",
-                        style = PrismTextStyles.metricLabel,
-                        color = colors.secondaryText
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        ThemeMode.entries.forEach { mode ->
-                            SelectChip(
-                                label = mode.label,
-                                selected = appPreferences.themeMode == mode,
-                                onClick = { onThemeChange(mode) },
-                                modifier = Modifier.testTag("app_theme_${mode.name.lowercase()}")
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Text(
-                        text = "Foreground dashboard refresh rate",
-                        style = PrismTextStyles.metricLabel,
-                        color = colors.secondaryText
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(1, 2, 5).forEach { sec ->
-                            SelectChip(
-                                label = "${sec}s",
-                                selected = appPreferences.dashboardSamplingSeconds == sec,
-                                onClick = { onSamplingIntervalChange(sec) }
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "Live polling runs only while Prism is open and pauses immediately when backgrounded.",
-                        style = PrismTextStyles.supporting,
-                        color = colors.mutedText
-                    )
-                }
-            }
-
             item(key = "permissions_privacy_card") {
-                MetricCard(
+                GlassCard(
                     title = stringResource(R.string.section_permissions_privacy),
                     icon = Icons.Outlined.Security,
                     iconTint = colors.batteryAccent,
@@ -254,7 +340,7 @@ fun SettingsScreen(
                         color = colors.mutedText
                     )
                     Spacer(modifier = Modifier.height(10.dp))
-                    CompactOutlineButton(
+                    GlassButton(
                         text = if (hasUsagePermission) "Manage Usage Access" else stringResource(R.string.action_enable_usage_access),
                         icon = Icons.Outlined.Security,
                         onClick = {
@@ -265,10 +351,6 @@ fun SettingsScreen(
                         }
                     )
                 }
-            }
-
-            item(key = "settings_bottom_spacer") {
-                Spacer(modifier = Modifier.height(12.dp))
             }
         }
     }

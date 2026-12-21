@@ -49,22 +49,46 @@ class PrismUnitTest {
 
     @Test
     fun widgetRenderer_adaptsLayoutPresetToResizedBounds() {
+        // Narrow widths always use Small 2x2 so text stays legible.
         assertEquals(
             WidgetSizePreset.SMALL_2X2,
             PrismWidgetRenderer.resolveEffectivePreset(WidgetSizePreset.LARGE_4X4, widthDp = 140, heightDp = 140)
         )
+        // Medium 4x2 must NOT be upgraded to Large 4x4 when OxygenOS reports ~190-220dp height due to padding.
+        assertEquals(
+            WidgetSizePreset.MEDIUM_4X2,
+            PrismWidgetRenderer.resolveEffectivePreset(WidgetSizePreset.MEDIUM_4X2, widthDp = 320, heightDp = 200)
+        )
+        assertEquals(
+            WidgetSizePreset.MEDIUM_4X2,
+            PrismWidgetRenderer.resolveEffectivePreset(WidgetSizePreset.MEDIUM_4X2, widthDp = 320, heightDp = 240)
+        )
+        // Explicit resize past 250dp upgrades Medium to Large.
+        assertEquals(
+            WidgetSizePreset.LARGE_4X4,
+            PrismWidgetRenderer.resolveEffectivePreset(WidgetSizePreset.MEDIUM_4X2, widthDp = 320, heightDp = 260)
+        )
+        // Shrinking Large down below 195dp adapts to Medium.
         assertEquals(
             WidgetSizePreset.MEDIUM_4X2,
             PrismWidgetRenderer.resolveEffectivePreset(WidgetSizePreset.LARGE_4X4, widthDp = 280, heightDp = 140)
         )
         assertEquals(
-            WidgetSizePreset.LARGE_4X4,
-            PrismWidgetRenderer.resolveEffectivePreset(WidgetSizePreset.MEDIUM_4X2, widthDp = 280, heightDp = 240)
-        )
-        assertEquals(
             WidgetSizePreset.EXTENDED_4X5,
             PrismWidgetRenderer.resolveEffectivePreset(WidgetSizePreset.LARGE_4X4, widthDp = 300, heightDp = 340)
         )
+    }
+
+    @Test
+    fun glassTokens_ordersRefractionStrengthFromSubtleToBold() {
+        val subtle = com.example.ui.theme.GlassDesignTokens.forIntensity(com.example.model.GlassIntensity.SUBTLE, isDark = true)
+        val balanced = com.example.ui.theme.GlassDesignTokens.forIntensity(com.example.model.GlassIntensity.BALANCED, isDark = true)
+        val bold = com.example.ui.theme.GlassDesignTokens.forIntensity(com.example.model.GlassIntensity.BOLD, isDark = true)
+
+        assertTrue(subtle.refractionStrength < balanced.refractionStrength)
+        assertTrue(balanced.refractionStrength < bold.refractionStrength)
+        assertTrue(bold.surfaceAlpha < subtle.surfaceAlpha)
+        assertTrue(bold.borderTopAlpha > subtle.borderTopAlpha)
     }
 
     @Test

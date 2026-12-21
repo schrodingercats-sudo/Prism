@@ -3,12 +3,14 @@ package com.example.data.preferences
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.model.AppPreferences
+import com.example.model.GlassIntensity
 import com.example.model.ThemeMode
 import com.example.model.WidgetConfig
 import com.example.model.WidgetSizePreset
@@ -25,6 +27,9 @@ class PreferencesRepository(private val dataStore: DataStore<Preferences>) {
     private object Keys {
         val APP_THEME = stringPreferencesKey("app_theme_mode")
         val DASHBOARD_SAMPLING_SECONDS = intPreferencesKey("dashboard_sampling_seconds")
+        val GLASS_INTENSITY = stringPreferencesKey("glass_intensity")
+        val REDUCED_MOTION = booleanPreferencesKey("reduced_motion")
+        val HAPTIC_FEEDBACK = booleanPreferencesKey("haptic_feedback")
         val DEFAULT_WIDGET_CONFIG = stringPreferencesKey("default_widget_config")
         val CONFIGURED_WIDGET_IDS = stringSetPreferencesKey("configured_widget_ids")
 
@@ -36,6 +41,11 @@ class PreferencesRepository(private val dataStore: DataStore<Preferences>) {
             ThemeMode.valueOf(prefs[Keys.APP_THEME] ?: ThemeMode.DARK.name)
         }.getOrDefault(ThemeMode.DARK)
         val sampling = (prefs[Keys.DASHBOARD_SAMPLING_SECONDS] ?: 2).coerceIn(1, 10)
+        val glassIntensity = runCatching {
+            GlassIntensity.valueOf(prefs[Keys.GLASS_INTENSITY] ?: GlassIntensity.BOLD.name)
+        }.getOrDefault(GlassIntensity.BOLD)
+        val reducedMotion = prefs[Keys.REDUCED_MOTION] ?: false
+        val hapticFeedback = prefs[Keys.HAPTIC_FEEDBACK] ?: true
         val defaultWidgetJson = prefs[Keys.DEFAULT_WIDGET_CONFIG]
         val defaultWidget = if (defaultWidgetJson != null) {
             WidgetConfig.fromJson(defaultWidgetJson, 0)
@@ -45,6 +55,9 @@ class PreferencesRepository(private val dataStore: DataStore<Preferences>) {
         AppPreferences(
             themeMode = theme,
             dashboardSamplingSeconds = sampling,
+            glassIntensity = glassIntensity,
+            reducedMotion = reducedMotion,
+            hapticFeedback = hapticFeedback,
             defaultWidgetConfig = defaultWidget
         )
     }
@@ -71,6 +84,24 @@ class PreferencesRepository(private val dataStore: DataStore<Preferences>) {
     suspend fun setDashboardSamplingSeconds(seconds: Int) {
         dataStore.edit { prefs ->
             prefs[Keys.DASHBOARD_SAMPLING_SECONDS] = seconds.coerceIn(1, 10)
+        }
+    }
+
+    suspend fun setGlassIntensity(intensity: GlassIntensity) {
+        dataStore.edit { prefs ->
+            prefs[Keys.GLASS_INTENSITY] = intensity.name
+        }
+    }
+
+    suspend fun setReducedMotion(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[Keys.REDUCED_MOTION] = enabled
+        }
+    }
+
+    suspend fun setHapticFeedback(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[Keys.HAPTIC_FEEDBACK] = enabled
         }
     }
 

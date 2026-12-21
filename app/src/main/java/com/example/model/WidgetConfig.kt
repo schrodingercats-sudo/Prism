@@ -181,8 +181,17 @@ data class WidgetConfig(
     }
 }
 
+enum class GlassIntensity(val label: String) {
+    SUBTLE("Subtle"),
+    BALANCED("Balanced"),
+    BOLD("Bold")
+}
+
 data class AppPreferences(
     val themeMode: ThemeMode = ThemeMode.DARK,
     val dashboardSamplingSeconds: Int = 2,
+    val glassIntensity: GlassIntensity = GlassIntensity.BOLD,
+    val reducedMotion: Boolean = false,
+    val hapticFeedback: Boolean = true,
     val defaultWidgetConfig: WidgetConfig = WidgetConfig(appWidgetId = 0)
 )

@@ -1,6 +1,19 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,11 +29,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.BatteryStd
 import androidx.compose.material.icons.outlined.DeveloperBoard
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.MonitorHeart
@@ -33,8 +51,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -45,24 +70,23 @@ import com.example.model.CpuSnapshot
 import com.example.model.DeviceInfoSnapshot
 import com.example.model.MemoryPressure
 import com.example.model.MemorySnapshot
-import com.example.model.MetricStatus
 import com.example.model.NetworkSnapshot
 import com.example.model.StorageSnapshot
 import com.example.model.SystemSnapshot
 import com.example.model.TelemetryFormatter
-import com.example.ui.components.BarSegment
-import com.example.ui.components.CompactOutlineButton
+import com.example.ui.components.AnimatedMetricValue
+import com.example.ui.components.AnimatedProgressBar
+import com.example.ui.components.GlassButton
+import com.example.ui.components.GlassCard
 import com.example.ui.components.KeyValueRow
 import com.example.ui.components.LegendEntry
-import com.example.ui.components.MetricCard
 import com.example.ui.components.MetricLegend
-import com.example.ui.components.MetricValue
 import com.example.ui.components.MiniSparkline
 import com.example.ui.components.ResourceAllocationGrid
-import com.example.ui.components.SegmentedProgressBar
 import com.example.ui.components.StatusIndicator
 import com.example.ui.theme.PrismTextStyles
 import com.example.ui.theme.PrismTheme
+import java.util.Locale
 
 @Composable
 fun OverviewScreen(
@@ -71,10 +95,11 @@ fun OverviewScreen(
     focusedSection: String?,
     onRefresh: () -> Unit,
     onSectionFocusedHandled: () -> Unit,
+    listState: LazyListState = rememberLazyListState(),
+    bottomContentPadding: androidx.compose.ui.unit.Dp = 108.dp,
     modifier: Modifier = Modifier
 ) {
     val colors = PrismTheme.colors
-    val listState = rememberLazyListState()
 
     LaunchedEffect(focusedSection) {
         val targetIndex = when (focusedSection) {
@@ -102,38 +127,16 @@ fun OverviewScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 720.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 12.dp,
+                bottom = bottomContentPadding
+            ),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(key = "header") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            style = PrismTextStyles.pageHeading,
-                            color = colors.primaryText
-                        )
-                        Text(
-                            text = if (snapshot != null) {
-                                "Updated ${TelemetryFormatter.formatClockTime(snapshot.capturedAtMillis)}"
-                            } else {
-                                stringResource(R.string.state_loading)
-                            },
-                            style = PrismTextStyles.supporting,
-                            color = colors.secondaryText
-                        )
-                    }
-                    StatusIndicator(
-                        label = if (isRefreshing) "Sampling…" else "Local · Live",
-                        status = if (snapshot != null) MetricStatus.AVAILABLE else MetricStatus.LOADING
-                    )
-                }
+                OverviewHeader(snapshot = snapshot, isRefreshing = isRefreshing)
             }
 
             item(key = "system_overview") {
@@ -143,6 +146,7 @@ fun OverviewScreen(
             item(key = "memory_card") {
                 MemoryMonitoringCard(
                     memory = snapshot?.memory,
+                    isRefreshing = isRefreshing,
                     onRefresh = onRefresh
                 )
             }
@@ -166,10 +170,80 @@ fun OverviewScreen(
             item(key = "device_info_card") {
                 DeviceInfoCard(deviceInfo = snapshot?.deviceInfo)
             }
+        }
+    }
+}
 
-            item(key = "bottom_spacer") {
-                Spacer(modifier = Modifier.height(12.dp))
-            }
+@Composable
+private fun OverviewHeader(snapshot: SystemSnapshot?, isRefreshing: Boolean) {
+    val colors = PrismTheme.colors
+    val reducedMotion = PrismTheme.motion.reducedMotion
+
+    val pulseAlpha = if (reducedMotion) {
+        1f
+    } else {
+        val transition = rememberInfiniteTransition(label = "live_pulse")
+        val a by transition.animateFloat(
+            initialValue = 0.45f,
+            targetValue = 1.0f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1500, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "live_dot_alpha"
+        )
+        a
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column {
+            Text(
+                text = stringResource(R.string.app_name),
+                style = PrismTextStyles.pageHeading,
+                color = colors.primaryText
+            )
+            Text(
+                text = if (snapshot != null) {
+                    "Updated ${TelemetryFormatter.formatClockTime(snapshot.capturedAtMillis)}"
+                } else {
+                    stringResource(R.string.state_loading)
+                },
+                style = PrismTextStyles.supporting,
+                color = colors.secondaryText
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(colors.glassBaseTint.copy(alpha = PrismTheme.glass.surfaceAlpha + 0.10f))
+                .border(
+                    1.dp,
+                    colors.glassSpecular.copy(alpha = PrismTheme.glass.borderTopAlpha * 0.55f),
+                    RoundedCornerShape(999.dp)
+                )
+                .padding(horizontal = 11.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .graphicsLayer { alpha = pulseAlpha }
+                    .clip(CircleShape)
+                    .background(if (isRefreshing) colors.memoryAccent else colors.batteryAccent)
+            )
+            Text(
+                text = if (isRefreshing) "Refreshing" else "Local · Live",
+                style = PrismTextStyles.microMono,
+                color = colors.primaryText
+            )
         }
     }
 }
@@ -183,104 +257,148 @@ private fun SystemOverviewCard(snapshot: SystemSnapshot?) {
     val battTemp = snapshot?.battery?.temperatureCelsius?.value
     val updatedLabel = snapshot?.capturedAtMillis?.let { TelemetryFormatter.formatRelativeAge(it) } ?: "Sampling…"
 
-    MetricCard(
+    val battColor = when {
+        snapshot?.battery?.chargeState?.value == BatteryChargeState.CHARGING -> colors.networkAccent
+        (batteryPct ?: 100) <= 15 -> colors.criticalWarning
+        (batteryPct ?: 100) <= 30 -> colors.temperatureAccent
+        else -> colors.batteryAccent
+    }
+    val tempFraction = ((battTemp ?: 0f) / 60f).coerceIn(0f, 1f)
+    val tempColor = when {
+        (battTemp ?: 0f) >= 42f -> colors.criticalWarning
+        (battTemp ?: 0f) >= 36f -> colors.temperatureAccent
+        else -> colors.temperatureAccent.copy(alpha = 0.90f)
+    }
+
+    GlassCard(
         title = stringResource(R.string.section_system_overview),
         icon = Icons.Outlined.MonitorHeart,
         iconTint = colors.temperatureAccent,
         trailingText = updatedLabel,
         modifier = Modifier.testTag("system_overview_card")
     ) {
+        // 2x2 balanced grid of independent metrics — NO unrelated stacked percentage bar!
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OverviewMetricTile(
+                    label = "RAM",
+                    value = TelemetryFormatter.formatPercent(ramPct),
+                    subtext = TelemetryFormatter.formatBytes(snapshot?.memory?.usedBytes?.value ?: -1L),
+                    fraction = (ramPct ?: 0f) / 100f,
+                    accent = colors.memoryAccent,
+                    modifier = Modifier.weight(1f)
+                )
+                OverviewMetricTile(
+                    label = "Storage",
+                    value = TelemetryFormatter.formatPercent(storagePct),
+                    subtext = TelemetryFormatter.formatBytes(snapshot?.storage?.usedBytes?.value ?: -1L),
+                    fraction = (storagePct ?: 0f) / 100f,
+                    accent = colors.storageAccent,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OverviewMetricTile(
+                    label = "Battery",
+                    value = batteryPct?.let { "$it%" } ?: "—",
+                    subtext = snapshot?.battery?.chargeState?.value?.label ?: "—",
+                    fraction = (batteryPct ?: 0) / 100f,
+                    accent = battColor,
+                    modifier = Modifier.weight(1f)
+                )
+                OverviewMetricTile(
+                    label = "Battery temp",
+                    value = TelemetryFormatter.formatTemperature(battTemp),
+                    subtext = "Sensor reading",
+                    fraction = tempFraction,
+                    accent = tempColor,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OverviewMetricTile(
+    label: String,
+    value: String,
+    subtext: String,
+    fraction: Float,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    val colors = PrismTheme.colors
+    val glass = PrismTheme.glass
+    val tileShape = RoundedCornerShape(glass.innerCornerRadius)
+
+    Column(
+        modifier = modifier
+            .clip(tileShape)
+            .background(colors.glassSpecular.copy(alpha = if (colors.isDark) 0.045f else 0.42f))
+            .border(
+                0.8.dp,
+                colors.glassSpecular.copy(alpha = if (colors.isDark) 0.12f else 0.55f),
+                tileShape
+            )
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            MetricValue(
-                label = "RAM",
-                value = TelemetryFormatter.formatPercent(ramPct),
-                compact = true,
-                modifier = Modifier.weight(1f)
+            Text(
+                text = label,
+                style = PrismTextStyles.metricLabel,
+                color = colors.secondaryText,
+                maxLines = 1
             )
-            VerticalMetricDivider()
-            MetricValue(
-                label = "Storage",
-                value = TelemetryFormatter.formatPercent(storagePct),
-                compact = true,
+            Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 10.dp)
-            )
-            VerticalMetricDivider()
-            MetricValue(
-                label = "Battery",
-                value = batteryPct?.let { "$it%" } ?: "—",
-                compact = true,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 10.dp)
-            )
-            VerticalMetricDivider()
-            MetricValue(
-                label = "Batt Temp",
-                value = TelemetryFormatter.formatTemperature(battTemp),
-                compact = true,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 10.dp)
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(accent)
             )
         }
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        SegmentedProgressBar(
-            segments = listOf(
-                BarSegment("RAM", ((ramPct ?: 0f) / 100f) * 0.45f, colors.memoryAccent),
-                BarSegment("Storage", ((storagePct ?: 0f) / 100f) * 0.35f, colors.storageAccent),
-                BarSegment("Battery", ((batteryPct ?: 0) / 100f) * 0.20f, colors.batteryAccent)
-            ),
-            barHeight = 6.dp
+        Spacer(modifier = Modifier.height(4.dp))
+        AnimatedMetricValue(
+            text = value,
+            style = PrismTextStyles.primaryMetric,
+            color = colors.primaryText
         )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        MetricLegend(
-            horizontal = true,
-            entries = listOf(
-                LegendEntry(
-                    label = "RAM",
-                    valueText = TelemetryFormatter.formatBytes(snapshot?.memory?.usedBytes?.value ?: -1L),
-                    color = colors.memoryAccent
-                ),
-                LegendEntry(
-                    label = "Disk",
-                    valueText = TelemetryFormatter.formatBytes(snapshot?.storage?.usedBytes?.value ?: -1L),
-                    color = colors.storageAccent
-                ),
-                LegendEntry(
-                    label = "Batt",
-                    valueText = batteryPct?.let { "$it%" } ?: "—",
-                    color = colors.batteryAccent
-                )
-            )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = subtext,
+            style = PrismTextStyles.microMono,
+            color = colors.mutedText,
+            maxLines = 1
+        )
+        Spacer(modifier = Modifier.height(7.dp))
+        AnimatedProgressBar(
+            fraction = fraction,
+            color = accent,
+            height = 4.5.dp,
+            labelForAccessibility = label
         )
     }
 }
 
 @Composable
-private fun VerticalMetricDivider() {
-    Box(
-        modifier = Modifier
-            .width(1.dp)
-            .height(34.dp)
-            .background(PrismTheme.colors.divider)
-    )
-}
-
-@Composable
 private fun MemoryMonitoringCard(
     memory: MemorySnapshot?,
+    isRefreshing: Boolean,
     onRefresh: () -> Unit
 ) {
     val colors = PrismTheme.colors
+    val reducedMotion = PrismTheme.motion.reducedMotion
+
     val usedStr = TelemetryFormatter.formatBytes(memory?.usedBytes?.value ?: -1L)
     val totalStr = TelemetryFormatter.formatBytes(memory?.totalBytes?.value ?: -1L)
     val availStr = TelemetryFormatter.formatBytes(memory?.availableBytes?.value ?: -1L)
@@ -297,7 +415,22 @@ private fun MemoryMonitoringCard(
         null -> colors.mutedText
     }
 
-    MetricCard(
+    val refreshRotation = if (isRefreshing && !reducedMotion) {
+        val transition = rememberInfiniteTransition(label = "refresh_spin")
+        val angle by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 750, easing = LinearEasing)
+            ),
+            label = "refresh_angle"
+        )
+        angle
+    } else {
+        0f
+    }
+
+    GlassCard(
         title = stringResource(R.string.section_memory),
         icon = Icons.Outlined.Memory,
         iconTint = colors.memoryAccent,
@@ -328,8 +461,8 @@ private fun MemoryMonitoringCard(
                         warningThresholdFraction = warningFraction,
                         warningColor = colors.temperatureAccent,
                         modifier = Modifier
-                            .weight(1.35f)
-                            .height(112.dp)
+                            .weight(1.38f)
+                            .height(114.dp)
                             .testTag("memory_allocation_grid")
                     )
                     MetricLegend(
@@ -388,9 +521,10 @@ private fun MemoryMonitoringCard(
                 )
             }
             Spacer(modifier = Modifier.width(10.dp))
-            CompactOutlineButton(
-                text = stringResource(R.string.action_refresh),
+            GlassButton(
+                text = if (isRefreshing) "Updating" else stringResource(R.string.action_refresh),
                 icon = Icons.Outlined.Refresh,
+                iconRotationDeg = refreshRotation,
                 onClick = onRefresh,
                 modifier = Modifier.testTag("memory_refresh_button")
             )
@@ -409,6 +543,8 @@ private fun MemoryMonitoringCard(
 @Composable
 private fun CpuMonitoringCard(cpu: CpuSnapshot?) {
     val colors = PrismTheme.colors
+    var expandedCores by remember { mutableStateOf(false) }
+
     val thermalLabel = cpu?.thermalStatus?.value ?: cpu?.thermalStatus?.statusLabel ?: "—"
     val thermalColor = when {
         (cpu?.thermalSeverity ?: 0) >= 3 -> colors.criticalWarning
@@ -416,7 +552,7 @@ private fun CpuMonitoringCard(cpu: CpuSnapshot?) {
         else -> colors.batteryAccent
     }
 
-    MetricCard(
+    GlassCard(
         title = stringResource(R.string.section_cpu),
         icon = Icons.Outlined.DeveloperBoard,
         iconTint = colors.temperatureAccent,
@@ -435,15 +571,12 @@ private fun CpuMonitoringCard(cpu: CpuSnapshot?) {
         KeyValueRow("SoC", socText)
         KeyValueRow("Architecture", cpu?.architecture?.value ?: cpu?.architecture?.statusLabel ?: "—")
         KeyValueRow("Logical cores", cpu?.logicalCores?.value?.toString() ?: "—")
-        KeyValueRow(
-            "Supported ABIs",
-            cpu?.supportedAbis?.value?.joinToString(", ") ?: "—"
-        )
+        KeyValueRow("Supported ABIs", cpu?.supportedAbis?.value?.joinToString(", ") ?: "—")
 
         HorizontalDivider(
             modifier = Modifier.padding(vertical = 8.dp),
-            color = colors.divider,
-            thickness = 1.dp
+            color = colors.glassSpecular.copy(alpha = if (colors.isDark) 0.10f else 0.45f),
+            thickness = 0.8.dp
         )
 
         val sysCpu = cpu?.systemCpuUtilizationPercent
@@ -464,45 +597,58 @@ private fun CpuMonitoringCard(cpu: CpuSnapshot?) {
         )
 
         val readableCores = cpu?.coreFrequencies.orEmpty().filter { it.currentKHz.isAvailable }
-        Spacer(modifier = Modifier.height(8.dp))
         if (readableCores.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = "Per-core clock frequencies",
-                style = PrismTextStyles.supporting,
+                style = PrismTextStyles.metricLabel,
                 color = colors.secondaryText
             )
-            Spacer(modifier = Modifier.height(6.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                readableCores.forEach { core ->
+            Spacer(modifier = Modifier.height(8.dp))
+
+            val displayedCores = if (expandedCores) readableCores else readableCores.take(4)
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                displayedCores.forEach { core ->
                     val ratio = core.frequencyRatio ?: 0.5f
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
                             text = "CPU${core.coreIndex}",
                             style = PrismTextStyles.microMono,
                             color = colors.secondaryText,
-                            modifier = Modifier.width(36.dp)
+                            modifier = Modifier.width(38.dp)
                         )
-                        SegmentedProgressBar(
-                            segments = listOf(
-                                BarSegment("Core ${core.coreIndex}", ratio, colors.memoryAccent)
-                            ),
-                            barHeight = 5.dp,
+                        AnimatedProgressBar(
+                            fraction = ratio,
+                            color = colors.memoryAccent,
+                            height = 5.dp,
+                            labelForAccessibility = "CPU core ${core.coreIndex}",
                             modifier = Modifier.weight(1f)
                         )
                         Text(
                             text = TelemetryFormatter.formatFrequencyKHz(core.currentKHz.value),
-                            style = PrismTextStyles.microMono,
+                            style = PrismTextStyles.legendValue,
                             color = colors.primaryText,
-                            modifier = Modifier.width(64.dp)
+                            modifier = Modifier.width(66.dp)
                         )
                     }
                 }
             }
+
+            if (readableCores.size > 4) {
+                Spacer(modifier = Modifier.height(8.dp))
+                ExpandToggleRow(
+                    expanded = expandedCores,
+                    collapsedLabel = "Show all ${readableCores.size} cores",
+                    expandedLabel = "Show fewer cores",
+                    onToggle = { expandedCores = !expandedCores }
+                )
+            }
         } else {
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = "Per-core sysfs frequency scaling & /proc/stat are restricted by Android SELinux on this device. Prism reports only verified OS metrics.",
                 style = PrismTextStyles.supporting,
@@ -515,82 +661,60 @@ private fun CpuMonitoringCard(cpu: CpuSnapshot?) {
 @Composable
 private fun StorageMonitoringCard(storage: StorageSnapshot?) {
     val colors = PrismTheme.colors
+    var expandedCategories by remember { mutableStateOf(false) }
     val used = storage?.usedBytes?.value
     val total = storage?.totalBytes?.value
     val avail = storage?.availableBytes?.value
     val pct = storage?.utilizationPercent?.value
+    val categories = storage?.categories?.value
 
-    MetricCard(
+    GlassCard(
         title = stringResource(R.string.section_storage),
         icon = Icons.Outlined.Storage,
         iconTint = colors.storageAccent,
-        trailingText = "${TelemetryFormatter.formatBytes(used ?: -1L)} of ${TelemetryFormatter.formatBytes(total ?: -1L)}",
+        trailingText = TelemetryFormatter.formatPercent(pct, 1),
         modifier = Modifier.testTag("storage_monitoring_card")
     ) {
-        val categories = storage?.categories?.value
-        val barSegments = if (categories != null && total != null && total > 0L) {
-            listOfNotNull(
-                categories.appsBytes?.takeIf { it > 0L }?.let {
-                    BarSegment("Apps", it.toFloat() / total.toFloat(), colors.memoryAccent)
-                },
-                categories.imagesBytes?.takeIf { it > 0L }?.let {
-                    BarSegment("Images", it.toFloat() / total.toFloat(), colors.storageAccent)
-                },
-                categories.videosBytes?.takeIf { it > 0L }?.let {
-                    BarSegment("Videos", it.toFloat() / total.toFloat(), colors.temperatureAccent)
-                },
-                categories.audioBytes?.takeIf { it > 0L }?.let {
-                    BarSegment("Audio", it.toFloat() / total.toFloat(), colors.networkAccent)
-                },
-                categories.documentsAndOtherBytes?.takeIf { it > 0L }?.let {
-                    BarSegment("Other", it.toFloat() / total.toFloat(), colors.secondaryText)
-                }
-            ).ifEmpty {
-                listOf(BarSegment("Used", (pct ?: 0f) / 100f, colors.storageAccent))
-            }
-        } else {
-            listOf(BarSegment("Used", (pct ?: 0f) / 100f, colors.storageAccent))
-        }
-
-        SegmentedProgressBar(segments = barSegments, barHeight = 7.dp)
-
+        AnimatedProgressBar(
+            fraction = (pct ?: 0f) / 100f,
+            color = colors.storageAccent,
+            height = 7.dp,
+            labelForAccessibility = "Internal storage used"
+        )
         Spacer(modifier = Modifier.height(12.dp))
 
         Row(modifier = Modifier.fillMaxWidth()) {
-            MetricValue(
-                label = "Used",
-                value = TelemetryFormatter.formatBytes(used ?: -1L),
-                compact = true,
-                modifier = Modifier.weight(1f)
-            )
-            MetricValue(
-                label = "Available",
-                value = TelemetryFormatter.formatBytes(avail ?: -1L),
-                compact = true,
-                modifier = Modifier.weight(1f)
-            )
-            MetricValue(
-                label = "Utilization",
-                value = TelemetryFormatter.formatPercent(pct, 1),
-                compact = true,
-                modifier = Modifier.weight(1f)
-            )
+            SimpleStatColumn("Used", TelemetryFormatter.formatBytes(used ?: -1L), Modifier.weight(1f))
+            SimpleStatColumn("Available", TelemetryFormatter.formatBytes(avail ?: -1L), Modifier.weight(1f))
+            SimpleStatColumn("Total", TelemetryFormatter.formatBytes(total ?: -1L), Modifier.weight(1f))
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         if (categories != null) {
-            HorizontalDivider(color = colors.divider, thickness = 1.dp)
-            Spacer(modifier = Modifier.height(8.dp))
-            MetricLegend(
-                entries = listOfNotNull(
-                    categories.appsBytes?.let { LegendEntry("Applications", TelemetryFormatter.formatBytes(it), colors.memoryAccent) },
-                    categories.imagesBytes?.let { LegendEntry("Images", TelemetryFormatter.formatBytes(it), colors.storageAccent) },
-                    categories.videosBytes?.let { LegendEntry("Videos", TelemetryFormatter.formatBytes(it), colors.temperatureAccent) },
-                    categories.audioBytes?.let { LegendEntry("Audio", TelemetryFormatter.formatBytes(it), colors.networkAccent) },
-                    categories.documentsAndOtherBytes?.let { LegendEntry("Documents & Other", TelemetryFormatter.formatBytes(it), colors.secondaryText) }
-                )
+            ExpandToggleRow(
+                expanded = expandedCategories,
+                collapsedLabel = "Show category breakdown",
+                expandedLabel = "Hide category breakdown",
+                onToggle = { expandedCategories = !expandedCategories }
             )
+            AnimatedVisibility(
+                visible = expandedCategories,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                Column(modifier = Modifier.padding(top = 8.dp)) {
+                    MetricLegend(
+                        entries = listOfNotNull(
+                            categories.appsBytes?.let { LegendEntry("Applications", TelemetryFormatter.formatBytes(it), colors.memoryAccent) },
+                            categories.imagesBytes?.let { LegendEntry("Images", TelemetryFormatter.formatBytes(it), colors.storageAccent) },
+                            categories.videosBytes?.let { LegendEntry("Videos", TelemetryFormatter.formatBytes(it), colors.temperatureAccent) },
+                            categories.audioBytes?.let { LegendEntry("Audio", TelemetryFormatter.formatBytes(it), colors.networkAccent) },
+                            categories.documentsAndOtherBytes?.let { LegendEntry("Documents & Other", TelemetryFormatter.formatBytes(it), colors.secondaryText) }
+                        )
+                    )
+                }
+            }
         } else {
             Text(
                 text = storage?.categories?.detailMessage
@@ -605,6 +729,8 @@ private fun StorageMonitoringCard(storage: StorageSnapshot?) {
 @Composable
 private fun BatteryMonitoringCard(battery: BatterySnapshot?) {
     val colors = PrismTheme.colors
+    var expandedDetails by remember { mutableStateOf(false) }
+
     val level = battery?.levelPercent?.value
     val chargeState = battery?.chargeState?.value
     val barColor = when {
@@ -614,7 +740,7 @@ private fun BatteryMonitoringCard(battery: BatterySnapshot?) {
         else -> colors.batteryAccent
     }
 
-    MetricCard(
+    GlassCard(
         title = stringResource(R.string.section_battery),
         icon = if (chargeState == BatteryChargeState.CHARGING) {
             Icons.Outlined.BatteryChargingFull
@@ -625,67 +751,59 @@ private fun BatteryMonitoringCard(battery: BatterySnapshot?) {
         trailingText = "${chargeState?.label ?: "—"} · ${battery?.chargeSource?.value ?: "—"}",
         modifier = Modifier.testTag("battery_monitoring_card")
     ) {
-        SegmentedProgressBar(
-            segments = listOf(BarSegment("Battery", (level ?: 0) / 100f, barColor)),
-            barHeight = 6.dp
+        AnimatedProgressBar(
+            fraction = (level ?: 0) / 100f,
+            color = barColor,
+            height = 7.dp,
+            labelForAccessibility = "Battery charge"
         )
         Spacer(modifier = Modifier.height(12.dp))
 
         Row(modifier = Modifier.fillMaxWidth()) {
-            MetricValue(
-                label = "Charge",
-                value = level?.let { "$it%" } ?: "—",
-                valueColor = barColor,
-                compact = true,
-                modifier = Modifier.weight(1f)
-            )
-            MetricValue(
-                label = "Battery temp",
-                value = TelemetryFormatter.formatTemperature(battery?.temperatureCelsius?.value),
-                compact = true,
-                modifier = Modifier.weight(1f)
-            )
-            MetricValue(
-                label = "Voltage",
-                value = TelemetryFormatter.formatVolts(battery?.voltageVolts?.value),
-                compact = true,
-                modifier = Modifier.weight(1f)
-            )
+            SimpleStatColumn("Charge", level?.let { "$it%" } ?: "—", Modifier.weight(1f), valueColor = barColor)
+            SimpleStatColumn("Battery temp", TelemetryFormatter.formatTemperature(battery?.temperatureCelsius?.value), Modifier.weight(1f))
+            SimpleStatColumn("Voltage", TelemetryFormatter.formatVolts(battery?.voltageVolts?.value), Modifier.weight(1f))
         }
 
-        HorizontalDivider(
-            modifier = Modifier.padding(vertical = 10.dp),
-            color = colors.divider,
-            thickness = 1.dp
+        Spacer(modifier = Modifier.height(8.dp))
+        ExpandToggleRow(
+            expanded = expandedDetails,
+            collapsedLabel = "Show electrical & health details",
+            expandedLabel = "Hide electrical & health details",
+            onToggle = { expandedDetails = !expandedDetails }
         )
 
-        KeyValueRow(
-            "Current flow",
-            battery?.currentMilliamps?.value?.let { TelemetryFormatter.formatCurrentMa(it) }
-                ?: battery?.currentMilliamps?.statusLabel ?: "Unavailable"
-        )
-        KeyValueRow(
-            "Estimated power",
-            battery?.estimatedPowerWatts?.value?.let { TelemetryFormatter.formatWatts(it) }
-                ?: battery?.estimatedPowerWatts?.statusLabel ?: "Unavailable"
-        )
-        KeyValueRow("Technology", battery?.technology?.value ?: "Unavailable")
-        KeyValueRow(
-            "Battery condition (OS)",
-            battery?.healthCondition?.value ?: "Unavailable"
-        )
-        KeyValueRow(
-            "Cycle count",
-            battery?.cycleCount?.value?.toString()
-                ?: battery?.cycleCount?.statusLabel ?: "Unavailable"
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = "Temperature comes from the battery thermistor. OS condition reflects controller status, not remaining maximum wear capacity %.",
-            style = PrismTextStyles.supporting,
-            color = colors.mutedText
-        )
+        AnimatedVisibility(
+            visible = expandedDetails,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut()
+        ) {
+            Column(modifier = Modifier.padding(top = 8.dp)) {
+                KeyValueRow(
+                    "Current flow",
+                    battery?.currentMilliamps?.value?.let { TelemetryFormatter.formatCurrentMa(it) }
+                        ?: battery?.currentMilliamps?.statusLabel ?: "Unavailable"
+                )
+                KeyValueRow(
+                    "Estimated power",
+                    battery?.estimatedPowerWatts?.value?.let { TelemetryFormatter.formatWatts(it) }
+                        ?: battery?.estimatedPowerWatts?.statusLabel ?: "Unavailable"
+                )
+                KeyValueRow("Technology", battery?.technology?.value ?: "Unavailable")
+                KeyValueRow("Battery condition (OS)", battery?.healthCondition?.value ?: "Unavailable")
+                KeyValueRow(
+                    "Cycle count",
+                    battery?.cycleCount?.value?.toString()
+                        ?: battery?.cycleCount?.statusLabel ?: "Unavailable"
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Temperature comes from the battery thermistor. OS condition reflects controller status, not remaining wear capacity %.",
+                    style = PrismTextStyles.supporting,
+                    color = colors.mutedText
+                )
+            }
+        }
     }
 }
 
@@ -699,7 +817,7 @@ private fun NetworkMonitoringCard(network: NetworkSnapshot?) {
         null -> ""
     }
 
-    MetricCard(
+    GlassCard(
         title = stringResource(R.string.section_network),
         icon = Icons.Outlined.NetworkCheck,
         iconTint = colors.networkAccent,
@@ -714,12 +832,11 @@ private fun NetworkMonitoringCard(network: NetworkSnapshot?) {
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                MetricValue(
+                SimpleStatColumn(
                     label = "Download",
                     value = downResult?.value?.let { TelemetryFormatter.formatThroughput(it) }
                         ?: downResult?.statusLabel ?: "—",
-                    valueColor = colors.networkAccent,
-                    compact = true
+                    valueColor = colors.networkAccent
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 MiniSparkline(
@@ -729,12 +846,11 @@ private fun NetworkMonitoringCard(network: NetworkSnapshot?) {
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
-                MetricValue(
+                SimpleStatColumn(
                     label = "Upload",
                     value = upResult?.value?.let { TelemetryFormatter.formatThroughput(it) }
                         ?: upResult?.statusLabel ?: "—",
-                    valueColor = colors.storageAccent,
-                    compact = true
+                    valueColor = colors.storageAccent
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 MiniSparkline(
@@ -747,8 +863,8 @@ private fun NetworkMonitoringCard(network: NetworkSnapshot?) {
 
         HorizontalDivider(
             modifier = Modifier.padding(vertical = 10.dp),
-            color = colors.divider,
-            thickness = 1.dp
+            color = colors.glassSpecular.copy(alpha = if (colors.isDark) 0.10f else 0.45f),
+            thickness = 0.8.dp
         )
 
         KeyValueRow(
@@ -771,32 +887,110 @@ private fun NetworkMonitoringCard(network: NetworkSnapshot?) {
 @Composable
 private fun DeviceInfoCard(deviceInfo: DeviceInfoSnapshot?) {
     val colors = PrismTheme.colors
-    MetricCard(
+    var expanded by remember { mutableStateOf(false) }
+
+    GlassCard(
         title = stringResource(R.string.section_device_info),
         icon = Icons.Outlined.PhoneAndroid,
         iconTint = colors.secondaryText,
         trailingText = deviceInfo?.androidVersion?.value ?: "",
         modifier = Modifier.testTag("device_info_card")
     ) {
-        KeyValueRow("Manufacturer", deviceInfo?.manufacturer?.value ?: "Unavailable")
-        KeyValueRow("Model", deviceInfo?.model?.value ?: "Unavailable")
         KeyValueRow(
-            "Android / API",
-            "${deviceInfo?.androidVersion?.value ?: "—"} (API ${deviceInfo?.apiLevel?.value ?: "—"})"
+            "Device",
+            listOfNotNull(deviceInfo?.manufacturer?.value, deviceInfo?.model?.value)
+                .joinToString(" ")
+                .ifBlank { "Unavailable" }
         )
-        KeyValueRow("Security patch", deviceInfo?.securityPatch?.value ?: "Unavailable")
-        KeyValueRow("Processor", deviceInfo?.processorSummary?.value ?: "Unavailable")
         KeyValueRow(
-            "Physical RAM",
-            TelemetryFormatter.formatBytes(deviceInfo?.totalPhysicalRamBytes?.value ?: -1L)
-        )
-        KeyValueRow("Display", deviceInfo?.displayResolution?.value ?: "Unavailable")
-        KeyValueRow(
-            "Refresh rate",
-            deviceInfo?.refreshRateHz?.value?.let { String.format(java.util.Locale.US, "%.0f Hz", it) }
-                ?: "Unavailable"
+            "Display",
+            "${deviceInfo?.displayResolution?.value ?: "—"} · ${
+                deviceInfo?.refreshRateHz?.value?.let { String.format(Locale.US, "%.0f Hz", it) } ?: "—"
+            }"
         )
         KeyValueRow("Uptime", TelemetryFormatter.formatUptime(deviceInfo?.uptimeMillis?.value))
-        KeyValueRow("Thermal status", deviceInfo?.thermalStatus?.value ?: "Unavailable")
+
+        Spacer(modifier = Modifier.height(6.dp))
+        ExpandToggleRow(
+            expanded = expanded,
+            collapsedLabel = "Show full hardware details",
+            expandedLabel = "Hide full hardware details",
+            onToggle = { expanded = !expanded }
+        )
+
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut()
+        ) {
+            Column(modifier = Modifier.padding(top = 6.dp)) {
+                KeyValueRow(
+                    "Android / API",
+                    "${deviceInfo?.androidVersion?.value ?: "—"} (API ${deviceInfo?.apiLevel?.value ?: "—"})"
+                )
+                KeyValueRow("Security patch", deviceInfo?.securityPatch?.value ?: "Unavailable")
+                KeyValueRow("Processor", deviceInfo?.processorSummary?.value ?: "Unavailable")
+                KeyValueRow(
+                    "Physical RAM",
+                    TelemetryFormatter.formatBytes(deviceInfo?.totalPhysicalRamBytes?.value ?: -1L)
+                )
+                KeyValueRow("Thermal status", deviceInfo?.thermalStatus?.value ?: "Unavailable")
+            }
+        }
+    }
+}
+
+@Composable
+private fun SimpleStatColumn(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    valueColor: Color = PrismTheme.colors.primaryText
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = label,
+            style = PrismTextStyles.metricLabel,
+            color = PrismTheme.colors.secondaryText,
+            maxLines = 1
+        )
+        Spacer(modifier = Modifier.height(3.dp))
+        AnimatedMetricValue(
+            text = value,
+            style = PrismTextStyles.compactMetric,
+            color = valueColor
+        )
+    }
+}
+
+@Composable
+private fun ExpandToggleRow(
+    expanded: Boolean,
+    collapsedLabel: String,
+    expandedLabel: String,
+    onToggle: () -> Unit
+) {
+    val colors = PrismTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onToggle)
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = if (expanded) expandedLabel else collapsedLabel,
+            style = PrismTextStyles.supporting,
+            color = colors.memoryAccent
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Icon(
+            imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+            contentDescription = null,
+            tint = colors.memoryAccent,
+            modifier = Modifier.size(16.dp)
+        )
     }
 }

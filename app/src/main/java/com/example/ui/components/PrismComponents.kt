@@ -239,13 +239,15 @@ fun ResourceAllocationGrid(
     warningThresholdFraction: Float? = null,
     warningColor: Color = PrismTheme.colors.temperatureAccent
 ) {
+    val motion = PrismTheme.motion
     val totalCells = (columns * rows).coerceAtLeast(1)
     val animatedFilled by animateFloatAsState(
         targetValue = filledCells.coerceIn(0, totalCells).toFloat(),
-        animationSpec = tween(durationMillis = 200),
+        animationSpec = tween(durationMillis = motion.cellDurationMs.coerceAtLeast(1)),
         label = "memory_grid_cells"
     )
     val effectiveFilled = animatedFilled.toInt().coerceIn(0, totalCells)
+    val partialFraction = (animatedFilled - effectiveFilled).coerceIn(0f, 1f)
 
     Canvas(
         modifier = modifier
@@ -254,7 +256,7 @@ fun ResourceAllocationGrid(
                 contentDescription = "Memory allocation grid: $effectiveFilled of $totalCells cells used"
             }
     ) {
-        val gapX = (size.width * 0.012f).coerceIn(2.dp.toPx(), 4.dp.toPx())
+        val gapX = (size.width * 0.013f).coerceIn(2.2.dp.toPx(), 4.dp.toPx())
         val gapY = gapX
         val cellW = ((size.width - gapX * (columns - 1)) / columns).coerceAtLeast(2f)
         val cellH = ((size.height - gapY * (rows - 1)) / rows).coerceAtLeast(2f)
@@ -263,15 +265,21 @@ fun ResourceAllocationGrid(
         val totalGridH = cellSize * rows + gapY * (rows - 1)
         val startX = (size.width - totalGridW) / 2f
         val startY = (size.height - totalGridH) / 2f
-        val corner = CornerRadius((cellSize * 0.24f).coerceAtLeast(1.5f), (cellSize * 0.24f).coerceAtLeast(1.5f))
+        val corner = CornerRadius((cellSize * 0.28f).coerceAtLeast(1.8f), (cellSize * 0.28f).coerceAtLeast(1.8f))
 
         for (r in 0 until rows) {
             for (c in 0 until columns) {
                 val index = r * columns + c
                 val x = startX + c * (cellSize + gapX)
                 val y = startY + r * (cellSize + gapY)
+                val cellColor = when {
+                    index < effectiveFilled -> filledColor
+                    index == effectiveFilled && partialFraction > 0.05f ->
+                        androidx.compose.ui.graphics.lerp(inactiveColor, filledColor, partialFraction)
+                    else -> inactiveColor.copy(alpha = 0.72f)
+                }
                 drawRoundRect(
-                    color = if (index < effectiveFilled) filledColor else inactiveColor,
+                    color = cellColor,
                     topLeft = Offset(x, y),
                     size = Size(cellSize, cellSize),
                     cornerRadius = corner
@@ -283,11 +291,11 @@ fun ResourceAllocationGrid(
             val thresholdRow = (warningThresholdFraction.coerceIn(0.05f, 0.98f) * rows)
             val lineY = startY + thresholdRow * (cellSize + gapY) - gapY * 0.5f
             drawLine(
-                color = warningColor.copy(alpha = 0.72f),
+                color = warningColor.copy(alpha = 0.80f),
                 start = Offset(startX, lineY),
                 end = Offset(startX + totalGridW, lineY),
-                strokeWidth = 1.2.dp.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f), 0f)
+                strokeWidth = 1.4.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 5f), 0f)
             )
         }
     }

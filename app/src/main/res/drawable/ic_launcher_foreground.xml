@@ -1,8 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="66dp"
-        android:height="66dp"
-        android:drawable="@drawable/prism_launcher_icon_1797297376811"
-        android:gravity="center" />
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Crisp full-color geometric Prism vector with transparent negative space.
+         Centered strictly inside the 66x66dp adaptive safe zone. -->
+
+    <!-- Left facet (Sky Blue #78A9FA) -->
+    <path
+        android:fillColor="#78A9FA"
+        android:pathData="M52.2,26 L44.4,39.5 L52.2,39.5 Z" />
+    <path
+        android:fillColor="#70A1F5"
+        android:pathData="M43.0,42.0 L35.2,55.5 L52.2,55.5 L52.2,42.0 Z" />
+    <path
+        android:fillColor="#84B3FC"
+        android:pathData="M33.8,58.0 L27.6,68.8 L41.5,61.0 L52.2,61.0 L52.2,58.0 Z" />
+
+    <!-- Right facet (Lavender #B39AF5) -->
+    <path
+        android:fillColor="#B39AF5"
+        android:pathData="M55.8,26 L55.8,39.5 L63.6,39.5 Z" />
+    <path
+        android:fillColor="#A18BF0"
+        android:pathData="M55.8,42.0 L55.8,55.5 L72.8,55.5 L65.0,42.0 Z" />
+    <path
+        android:fillColor="#8ABCE3"
+        android:pathData="M55.8,58.0 L55.8,61.0 L66.5,61.0 L80.4,68.8 L74.2,58.0 Z" />
+
+    <!-- Lower diamond facets (Lavender-to-Mint Teal #5DD6C0) -->
+    <path
+        android:fillColor="#A48CF0"
+        android:pathData="M29.4,71.2 L42.5,77.9 L52.2,64.2 L42.0,64.2 Z" />
+    <path
+        android:fillColor="#6ED4C2"
+        android:pathData="M44.5,79.0 L52.2,82.8 L52.2,68.2 Z" />
+    <path
+        android:fillColor="#5DD6C0"
+        android:pathData="M78.6,71.2 L66.0,64.2 L55.8,64.2 L65.5,77.9 Z" />
+    <path
+        android:fillColor="#4FC3AE"
+        android:pathData="M63.5,79.0 L55.8,68.2 L55.8,82.8 Z" />
+</vector>

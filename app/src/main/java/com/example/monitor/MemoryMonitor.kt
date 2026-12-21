@@ -46,8 +46,7 @@ class MemoryMonitor(private val context: Context) {
             val pressure = when {
                 memInfo.lowMemory -> MemoryPressure.LOW_MEMORY
                 memInfo.threshold > 0L && avail <= memInfo.threshold * 1.25 -> MemoryPressure.HIGH
-                pct >= 85f -> MemoryPressure.HIGH
-                pct >= 70f -> MemoryPressure.ELEVATED
+                memInfo.threshold > 0L && avail <= memInfo.threshold * 2.0 -> MemoryPressure.ELEVATED
                 else -> MemoryPressure.NORMAL
             }
 

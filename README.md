@@ -1,5 +1,10 @@
 # Prism — Native Android System Monitor & Home Screen Widgets
 
+[![Download Latest APK](https://img.shields.io/badge/Download%20Latest%20APK-prism--universal.apk-78A9FA?style=for-the-badge&logo=android&logoColor=white)](../../releases/latest/download/prism-universal.apk)
+
+**One-tap direct download:** [Latest Release APK](../../releases/latest/download/prism-universal.apk) · [Repo copy (`releases/prism-universal.apk`)](releases/prism-universal.apk)  
+<sub>Android 7.0–16 (`minSdk 24`–`targetSdk 36`) · Universal: `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64` · ~20 MB · Auto-updated on every push to `main`</sub>
+
 Prism is a 100% offline, developer-grade native Android system monitor and customizable home screen widget family built with Kotlin, Jetpack Compose, native `AppWidgetProvider` / `RemoteViews`, Room, DataStore, and WorkManager.
 
 ---
@@ -52,9 +57,9 @@ Prism strictly adheres to **zero fabricated data**. Every metric carries a sourc
 
 A ready-to-install **universal APK** is included directly in this repository:
 
-- **Direct file**: [`releases/prism-universal.apk`](releases/prism-universal.apk) (`~19 MB`)
+- **Direct file**: [`releases/prism-universal.apk`](releases/prism-universal.apk) (`~20 MB`)
 - **Checksum file**: [`releases/prism-universal.apk.sha256`](releases/prism-universal.apk.sha256)
-- **SHA-256**: `ca5ef99a7ea897b324aad872decab2787cd4834da7dc20051b48faf209c00c9d`
+- **SHA-256**: `b9a637aa74317ae8ee1ae8fc6d17f8f649d96a0e715631e156babce64caf9724`
 
 ### Device Compatibility
 - **Android versions**: Android 7.0 (`minSdk 24`) through Android 16 (`targetSdk 36`)
@@ -67,9 +72,11 @@ A ready-to-install **universal APK** is included directly in this repository:
 4. Tap **Install**, then open **Prism**—or long-press your home screen to add any of the four **Prism** widgets.
 
 ### Automated GitHub Releases
-The workflow at `.github/workflows/build-apk.yml` automatically builds a fresh universal APK on every push to `main` (available under **Actions → Artifacts**). Pushing a version tag (e.g., `git tag v1.0.0 && git push --tags`) automatically publishes `prism-universal.apk` and its `.sha256` checksum directly to a **GitHub Release**.
+The workflow at `.github/workflows/build-apk.yml` keeps your downloads always up to date:
+- **Every push to `main` (or manual run)** automatically rebuilds and updates the single rolling **`latest` GitHub Release** — so the button at the top of this README (`.../releases/latest/download/prism-universal.apk`) always downloads the newest APK.
+- **Every version tag push** (e.g., `git tag v1.0.0 && git push --tags`) permanently archives a versioned GitHub Release with `prism-universal.apk` and its `.sha256` checksum.
 
-> Note: This APK uses consistent debug signing so it can be installed directly without extra keystore setup and updated in place across future workflow builds.
+> Note: This APK uses consistent debug signing so it can be installed directly without extra keystore setup and updated in place across future builds.
 
 ---
 

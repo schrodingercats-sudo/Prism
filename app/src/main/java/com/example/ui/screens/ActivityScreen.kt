@@ -4,8 +4,6 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,14 +13,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
@@ -43,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.example.R
@@ -52,13 +51,15 @@ import com.example.model.AppUsageSnapshot
 import com.example.model.AppUsageSortOrder
 import com.example.model.MetricStatus
 import com.example.model.TelemetryFormatter
-import com.example.ui.components.CompactOutlineButton
+import com.example.ui.components.GlassButton
+import com.example.ui.components.GlassCard
+import com.example.ui.components.GlassPillChip
 import com.example.ui.components.KeyValueRow
-import com.example.ui.components.MetricCard
 import com.example.ui.components.MiniSparkline
 import com.example.ui.components.StatusIndicator
 import com.example.ui.theme.PrismTextStyles
 import com.example.ui.theme.PrismTheme
+import java.util.Locale
 
 @Composable
 fun ActivityScreen(
@@ -68,6 +69,8 @@ fun ActivityScreen(
     onSortChange: (AppUsageSortOrder) -> Unit,
     onRefreshUsage: () -> Unit,
     onClearHistory: () -> Unit,
+    listState: LazyListState = rememberLazyListState(),
+    bottomContentPadding: Dp = 108.dp,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -78,17 +81,23 @@ fun ActivityScreen(
         contentAlignment = Alignment.TopCenter
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 720.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 12.dp,
+                bottom = bottomContentPadding
+            ),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(key = "activity_header") {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 4.dp),
+                        .padding(horizontal = 4.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -104,7 +113,7 @@ fun ActivityScreen(
                             color = colors.secondaryText
                         )
                     }
-                    CompactOutlineButton(
+                    GlassButton(
                         text = stringResource(R.string.action_refresh),
                         icon = Icons.Outlined.Refresh,
                         onClick = onRefreshUsage,
@@ -114,7 +123,7 @@ fun ActivityScreen(
             }
 
             item(key = "own_process_card") {
-                MetricCard(
+                GlassCard(
                     title = "Accessible process info",
                     icon = Icons.Outlined.Lock,
                     iconTint = colors.temperatureAccent,
@@ -126,7 +135,7 @@ fun ActivityScreen(
                     }
                 ) {
                     val ownPssMb = appUsage?.ownProcessPssKb?.value?.let {
-                        String.format(java.util.Locale.US, "%.1f MB PSS", it / 1024f)
+                        String.format(Locale.US, "%.1f MB PSS", it / 1024f)
                     } ?: "Unavailable"
                     KeyValueRow("Prism process memory", ownPssMb)
                     KeyValueRow("Other apps RAM / CPU", "Restricted by Android", valueColor = colors.temperatureAccent)
@@ -140,14 +149,14 @@ fun ActivityScreen(
             }
 
             item(key = "usage_stats_card") {
-                MetricCard(
+                GlassCard(
                     title = "Historical app usage (today)",
                     icon = Icons.Outlined.Apps,
                     iconTint = colors.memoryAccent,
                     trailingText = if (appUsage?.hasUsagePermission == true) {
                         "${appUsage.entries.value?.size ?: 0} apps"
                     } else {
-                        "Optional permission"
+                        "Optional"
                     },
                     modifier = Modifier.testTag("app_usage_card")
                 ) {
@@ -158,9 +167,10 @@ fun ActivityScreen(
                             color = colors.secondaryText
                         )
                         Spacer(modifier = Modifier.height(12.dp))
-                        CompactOutlineButton(
+                        GlassButton(
                             text = stringResource(R.string.action_enable_usage_access),
                             icon = Icons.Outlined.Lock,
+                            accentTint = colors.memoryAccent,
                             onClick = {
                                 val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
                                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -181,33 +191,16 @@ fun ActivityScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             items(AppUsageSortOrder.entries) { order ->
-                                val selected = order == sortOrder
-                                val chipShape = RoundedCornerShape(10.dp)
-                                Box(
-                                    modifier = Modifier
-                                        .heightIn(min = 38.dp)
-                                        .clip(chipShape)
-                                        .background(if (selected) colors.memoryAccent.copy(alpha = 0.16f) else colors.secondarySurface)
-                                        .border(
-                                            1.dp,
-                                            if (selected) colors.memoryAccent else colors.cardBorder,
-                                            chipShape
-                                        )
-                                        .clickable { onSortChange(order) }
-                                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                                        .testTag("sort_${order.name.lowercase()}"),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = order.label,
-                                        style = PrismTextStyles.supporting,
-                                        color = if (selected) colors.memoryAccent else colors.secondaryText
-                                    )
-                                }
+                                GlassPillChip(
+                                    label = order.label,
+                                    selected = order == sortOrder,
+                                    onClick = { onSortChange(order) },
+                                    modifier = Modifier.testTag("sort_${order.name.lowercase()}")
+                                )
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
 
                         val entries = appUsage.entries.value.orEmpty()
                         if (entries.isEmpty()) {
@@ -221,7 +214,10 @@ fun ActivityScreen(
                                 entries.take(25).forEachIndexed { idx, entry ->
                                     AppUsageRow(entry = entry)
                                     if (idx < minOf(entries.lastIndex, 24)) {
-                                        HorizontalDivider(color = colors.divider, thickness = 1.dp)
+                                        HorizontalDivider(
+                                            color = colors.glassSpecular.copy(alpha = if (colors.isDark) 0.08f else 0.40f),
+                                            thickness = 0.8.dp
+                                        )
                                     }
                                 }
                             }
@@ -235,10 +231,6 @@ fun ActivityScreen(
                     samples = historySamples,
                     onClearHistory = onClearHistory
                 )
-            }
-
-            item(key = "activity_bottom_spacer") {
-                Spacer(modifier = Modifier.height(12.dp))
             }
         }
     }
@@ -256,21 +248,21 @@ private fun AppUsageRow(entry: AppUsageEntry) {
             .fillMaxWidth()
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (iconBitmap != null) {
             Image(
                 bitmap = iconBitmap,
                 contentDescription = "${entry.appName} icon",
                 modifier = Modifier
-                    .size(30.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(10.dp))
             )
         } else {
             Box(
                 modifier = Modifier
-                    .size(30.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(10.dp))
                     .background(colors.secondarySurface),
                 contentAlignment = Alignment.Center
             ) {
@@ -324,7 +316,7 @@ private fun MonitoringHistoryCard(
     val colors = PrismTheme.colors
     val chronological = remember(samples) { samples.reversed() }
 
-    MetricCard(
+    GlassCard(
         title = stringResource(R.string.section_monitoring_history),
         icon = Icons.Outlined.History,
         iconTint = colors.networkAccent,
@@ -344,7 +336,7 @@ private fun MonitoringHistoryCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("RAM trend (%)", style = PrismTextStyles.supporting, color = colors.secondaryText)
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     MiniSparkline(
                         values = chronological.mapNotNull { it.ramPercent },
                         lineColor = colors.memoryAccent,
@@ -353,7 +345,7 @@ private fun MonitoringHistoryCard(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Battery trend (%)", style = PrismTextStyles.supporting, color = colors.secondaryText)
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     MiniSparkline(
                         values = chronological.mapNotNull { it.batteryPercent?.toFloat() },
                         lineColor = colors.batteryAccent,
@@ -365,7 +357,7 @@ private fun MonitoringHistoryCard(
             Spacer(modifier = Modifier.height(12.dp))
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                samples.take(10).forEach { row ->
+                samples.take(8).forEach { row ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -386,7 +378,7 @@ private fun MonitoringHistoryCard(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
-            CompactOutlineButton(
+            GlassButton(
                 text = stringResource(R.string.action_clear_history),
                 icon = Icons.Outlined.DeleteOutline,
                 onClick = onClearHistory,

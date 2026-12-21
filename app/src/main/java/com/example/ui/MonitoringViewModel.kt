@@ -130,6 +130,24 @@ class MonitoringViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    fun setGlassIntensity(intensity: com.example.model.GlassIntensity) {
+        viewModelScope.launch {
+            prefsRepo.setGlassIntensity(intensity)
+        }
+    }
+
+    fun setReducedMotion(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsRepo.setReducedMotion(enabled)
+        }
+    }
+
+    fun setHapticFeedback(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsRepo.setHapticFeedback(enabled)
+        }
+    }
+
     fun saveWidgetConfigAndRefresh(config: WidgetConfig) {
         viewModelScope.launch {
             if (config.appWidgetId == 0) {

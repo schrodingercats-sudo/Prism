@@ -1,10 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -12,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,8 +21,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -43,17 +37,19 @@ import com.example.model.ThemeMode
 import com.example.model.WidgetConfig
 import com.example.model.WidgetMetricKey
 import com.example.model.WidgetSizePreset
-import com.example.ui.components.CompactOutlineButton
+import com.example.ui.components.GlassButton
+import com.example.ui.components.GlassPillChip
+import com.example.ui.components.GlassToggle
 import com.example.ui.components.WidgetPreview
 import com.example.ui.theme.PrismTextStyles
 import com.example.ui.theme.PrismTheme
 
 private val CardBackgroundSwatches: List<Pair<String, Long?>> = listOf(
     "Theme" to null,
-    "Charcoal" to 0xFF191919,
-    "Obsidian" to 0xFF0E0E0E,
-    "Slate" to 0xFF1A1F29,
-    "Graphite" to 0xFF232326,
+    "Charcoal" to 0xFF191B24,
+    "Obsidian" to 0xFF0E0F14,
+    "Slate" to 0xFF1A2030,
+    "Graphite" to 0xFF232633,
     "Paper" to 0xFFFFFFFF
 )
 
@@ -147,13 +143,12 @@ fun WidgetCustomizerEditor(
             }
         }
 
-        // Background opacity
         Column {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                SectionLabel("Background opacity")
+                SectionLabel("Glass opacity")
                 Text(
                     text = "${(config.backgroundOpacity * 100).toInt()}%",
                     style = PrismTextStyles.legendValue,
@@ -172,7 +167,6 @@ fun WidgetCustomizerEditor(
             )
         }
 
-        // Corner radius
         Column {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -188,7 +182,7 @@ fun WidgetCustomizerEditor(
             Slider(
                 value = config.cornerRadiusDp.toFloat(),
                 onValueChange = { onConfigChange(config.copy(cornerRadiusDp = it.toInt())) },
-                valueRange = 8f..28f,
+                valueRange = 10f..28f,
                 colors = SliderDefaults.colors(
                     thumbColor = colors.memoryAccent,
                     activeTrackColor = colors.memoryAccent,
@@ -223,7 +217,7 @@ fun WidgetCustomizerEditor(
         }
 
         SectionLabel("Visible metrics & order")
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val orderedAll = config.visibleMetrics + WidgetMetricKey.entries.filterNot { it in config.visibleMetrics }
             orderedAll.forEach { metricKey ->
                 val enabled = metricKey in config.visibleMetrics
@@ -231,9 +225,9 @@ fun WidgetCustomizerEditor(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(colors.secondarySurface)
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.glassSpecular.copy(alpha = if (colors.isDark) 0.05f else 0.45f))
+                        .padding(horizontal = 10.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -241,7 +235,7 @@ fun WidgetCustomizerEditor(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Switch(
+                        GlassToggle(
                             checked = enabled,
                             onCheckedChange = { checked ->
                                 val next = config.visibleMetrics.toMutableList()
@@ -251,11 +245,7 @@ fun WidgetCustomizerEditor(
                                     next.remove(metricKey)
                                 }
                                 onConfigChange(config.copy(visibleMetrics = next))
-                            },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = colors.background,
-                                checkedTrackColor = colors.memoryAccent
-                            )
+                            }
                         )
                         Text(
                             text = metricKey.label,
@@ -307,7 +297,10 @@ fun WidgetCustomizerEditor(
             }
         }
 
-        HorizontalDivider(color = colors.divider, thickness = 1.dp)
+        HorizontalDivider(
+            color = colors.glassSpecular.copy(alpha = if (colors.isDark) 0.10f else 0.45f),
+            thickness = 0.8.dp
+        )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -318,13 +311,9 @@ fun WidgetCustomizerEditor(
                 Text("Show last updated timestamp", style = PrismTextStyles.metricLabel, color = colors.primaryText)
                 Text("Displays exact time of last widget snapshot", style = PrismTextStyles.supporting, color = colors.mutedText)
             }
-            Switch(
+            GlassToggle(
                 checked = config.showTimestamp,
-                onCheckedChange = { onConfigChange(config.copy(showTimestamp = it)) },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = colors.background,
-                    checkedTrackColor = colors.memoryAccent
-                )
+                onCheckedChange = { onConfigChange(config.copy(showTimestamp = it)) }
             )
         }
 
@@ -351,9 +340,10 @@ fun WidgetCustomizerEditor(
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        CompactOutlineButton(
+        GlassButton(
             text = applyButtonLabel,
             icon = Icons.Outlined.Check,
+            accentTint = colors.memoryAccent,
             onClick = onApply,
             modifier = Modifier
                 .fillMaxWidth()
@@ -379,32 +369,11 @@ fun SelectChip(
     modifier: Modifier = Modifier,
     accentDot: Color? = null
 ) {
-    val colors = PrismTheme.colors
-    val shape = RoundedCornerShape(10.dp)
-    Row(
-        modifier = modifier
-            .heightIn(min = 38.dp)
-            .clip(shape)
-            .background(if (selected) colors.memoryAccent.copy(alpha = 0.16f) else colors.secondarySurface)
-            .border(1.dp, if (selected) colors.memoryAccent else colors.cardBorder, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        if (accentDot != null) {
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(accentDot)
-                    .border(0.5.dp, colors.cardBorder, RoundedCornerShape(2.dp))
-            )
-        }
-        Text(
-            text = label,
-            style = PrismTextStyles.supporting,
-            color = if (selected) colors.memoryAccent else colors.primaryText
-        )
-    }
+    GlassPillChip(
+        label = label,
+        selected = selected,
+        onClick = onClick,
+        modifier = modifier,
+        accentDot = accentDot
+    )
 }
