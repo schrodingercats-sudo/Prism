@@ -89,6 +89,16 @@ class PrismUnitTest {
         assertTrue(balanced.refractionStrength < bold.refractionStrength)
         assertTrue(bold.surfaceAlpha < subtle.surfaceAlpha)
         assertTrue(bold.borderTopAlpha > subtle.borderTopAlpha)
+        assertEquals(0f, bold.innerReflectionAlpha, 0.001f)
+    }
+
+    @Test
+    fun colorSchemes_usePureFlatBlackAndWhiteWithDynamicColorDefault() {
+        val amoled = com.example.ui.theme.resolvePrismColors(ThemeMode.AMOLED, systemDark = true, context = null, dynamicColor = false)
+        val white = com.example.ui.theme.resolvePrismColors(ThemeMode.LIGHT, systemDark = false, context = null, dynamicColor = false)
+        assertEquals(androidx.compose.ui.graphics.Color.Black, amoled.background)
+        assertEquals(androidx.compose.ui.graphics.Color.White, white.background)
+        assertTrue(com.example.model.AppPreferences().dynamicColor)
     }
 
     @Test

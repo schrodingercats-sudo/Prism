@@ -42,7 +42,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/section_system_overview"
-                android:textColor="#F4F7FC"
+                android:textColor="#F5F5F5"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -53,7 +53,7 @@
                 android:layout_marginEnd="6dp"
                 android:fontFeatureSettings="tnum"
                 android:maxLines="1"
-                android:textColor="#A3B1C8"
+                android:textColor="#A8A8A8"
                 android:textSize="10sp" />
 
             <ImageButton
@@ -90,7 +90,7 @@
                     android:layout_height="wrap_content"
                     android:maxLines="1"
                     android:text="RAM"
-                    android:textColor="#9BAAC2"
+                    android:textColor="#A8A8A8"
                     android:textSize="9.5sp" />
 
                 <TextView
@@ -101,7 +101,7 @@
                     android:fontFeatureSettings="tnum"
                     android:maxLines="1"
                     android:text="—"
-                    android:textColor="#F4F7FC"
+                    android:textColor="#F5F5F5"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -121,7 +121,7 @@
                     android:ellipsize="end"
                     android:fontFeatureSettings="tnum"
                     android:maxLines="1"
-                    android:textColor="#8A9AB5"
+                    android:textColor="#808080"
                     android:textSize="8.5sp" />
             </LinearLayout>
 
@@ -142,7 +142,7 @@
                     android:layout_height="wrap_content"
                     android:maxLines="1"
                     android:text="Storage"
-                    android:textColor="#9BAAC2"
+                    android:textColor="#A8A8A8"
                     android:textSize="9.5sp" />
 
                 <TextView
@@ -153,7 +153,7 @@
                     android:fontFeatureSettings="tnum"
                     android:maxLines="1"
                     android:text="—"
-                    android:textColor="#F4F7FC"
+                    android:textColor="#F5F5F5"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -173,7 +173,7 @@
                     android:ellipsize="end"
                     android:fontFeatureSettings="tnum"
                     android:maxLines="1"
-                    android:textColor="#8A9AB5"
+                    android:textColor="#808080"
                     android:textSize="8.5sp" />
             </LinearLayout>
 
@@ -194,7 +194,7 @@
                     android:layout_height="wrap_content"
                     android:maxLines="1"
                     android:text="Battery"
-                    android:textColor="#9BAAC2"
+                    android:textColor="#A8A8A8"
                     android:textSize="9.5sp" />
 
                 <TextView
@@ -205,7 +205,7 @@
                     android:fontFeatureSettings="tnum"
                     android:maxLines="1"
                     android:text="—"
-                    android:textColor="#F4F7FC"
+                    android:textColor="#F5F5F5"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -225,7 +225,7 @@
                     android:ellipsize="end"
                     android:fontFeatureSettings="tnum"
                     android:maxLines="1"
-                    android:textColor="#8A9AB5"
+                    android:textColor="#808080"
                     android:textSize="8.5sp" />
             </LinearLayout>
 
@@ -245,7 +245,7 @@
                     android:layout_height="wrap_content"
                     android:maxLines="1"
                     android:text="Temp"
-                    android:textColor="#9BAAC2"
+                    android:textColor="#A8A8A8"
                     android:textSize="9.5sp" />
 
                 <TextView
@@ -256,7 +256,7 @@
                     android:fontFeatureSettings="tnum"
                     android:maxLines="1"
                     android:text="—"
-                    android:textColor="#F4F7FC"
+                    android:textColor="#F5F5F5"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -276,7 +276,7 @@
                     android:ellipsize="end"
                     android:fontFeatureSettings="tnum"
                     android:maxLines="1"
-                    android:textColor="#8A9AB5"
+                    android:textColor="#808080"
                     android:textSize="8.5sp" />
             </LinearLayout>
         </LinearLayout>
@@ -305,7 +305,7 @@
                     android:layout_weight="1"
                     android:maxLines="1"
                     android:text="@string/section_memory"
-                    android:textColor="#F4F7FC"
+                    android:textColor="#F5F5F5"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
 
@@ -315,7 +315,7 @@
                     android:layout_height="wrap_content"
                     android:fontFeatureSettings="tnum"
                     android:maxLines="1"
-                    android:textColor="#9BAAC2"
+                    android:textColor="#A8A8A8"
                     android:textSize="10sp" />
             </LinearLayout>
 
@@ -349,7 +349,7 @@
                         android:ellipsize="end"
                         android:fontFeatureSettings="tnum"
                         android:maxLines="1"
-                        android:textColor="#78A9FA"
+                        android:textColor="#E5E5E5"
                         android:textSize="10sp" />
 
                     <TextView
@@ -360,7 +360,7 @@
                         android:ellipsize="end"
                         android:fontFeatureSettings="tnum"
                         android:maxLines="1"
-                        android:textColor="#9BAAC2"
+                        android:textColor="#A8A8A8"
                         android:textSize="10sp" />
 
                     <TextView
@@ -371,7 +371,7 @@
                         android:ellipsize="end"
                         android:fontFeatureSettings="tnum"
                         android:maxLines="1"
-                        android:textColor="#7AD999"
+                        android:textColor="#81C784"
                         android:textSize="10sp" />
 
                     <TextView
@@ -404,7 +404,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="Internal storage"
-                android:textColor="#9BAAC2"
+                android:textColor="#A8A8A8"
                 android:textSize="10sp" />
 
             <TextView
@@ -413,7 +413,7 @@
                 android:layout_height="wrap_content"
                 android:fontFeatureSettings="tnum"
                 android:maxLines="1"
-                android:textColor="#F4F7FC"
+                android:textColor="#F5F5F5"
                 android:textSize="10sp" />
         </LinearLayout>
 
@@ -440,7 +440,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="Battery"
-                android:textColor="#9BAAC2"
+                android:textColor="#A8A8A8"
                 android:textSize="10sp" />
 
             <TextView
@@ -449,7 +449,7 @@
                 android:layout_height="wrap_content"
                 android:fontFeatureSettings="tnum"
                 android:maxLines="1"
-                android:textColor="#F4F7FC"
+                android:textColor="#F5F5F5"
                 android:textSize="10sp" />
         </LinearLayout>
 
@@ -484,7 +484,7 @@
                     android:ellipsize="end"
                     android:fontFeatureSettings="tnum"
                     android:maxLines="1"
-                    android:textColor="#5DD6C0"
+                    android:textColor="#A8A8A8"
                     android:textSize="10.5sp" />
 
                 <TextView
@@ -494,7 +494,7 @@
                     android:layout_marginStart="8dp"
                     android:fontFeatureSettings="tnum"
                     android:maxLines="1"
-                    android:textColor="#DCE6F8"
+                    android:textColor="#E5E5E5"
                     android:textSize="10sp" />
             </LinearLayout>
 
@@ -506,7 +506,7 @@
                 android:ellipsize="end"
                 android:fontFeatureSettings="tnum"
                 android:maxLines="1"
-                android:textColor="#8E9CB5"
+                android:textColor="#808080"
                 android:textSize="8.5sp" />
         </LinearLayout>
     </LinearLayout>

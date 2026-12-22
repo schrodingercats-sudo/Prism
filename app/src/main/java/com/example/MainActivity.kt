@@ -73,7 +73,12 @@ class MainActivity : ComponentActivity() {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             val prefs = uiState.appPreferences
             val systemDark = isSystemInDarkTheme()
-            val resolvedColors = resolvePrismColors(prefs.themeMode, systemDark)
+            val resolvedColors = resolvePrismColors(
+                themeMode = prefs.themeMode,
+                systemDark = systemDark,
+                context = applicationContext,
+                dynamicColor = prefs.dynamicColor
+            )
 
             // Register crisp Android 15+ generated widget picker previews once per app launch
             LaunchedEffect(Unit) {
@@ -120,6 +125,7 @@ class MainActivity : ComponentActivity() {
 
             PrismAppTheme(
                 themeMode = prefs.themeMode,
+                dynamicColor = prefs.dynamicColor,
                 glassIntensity = prefs.glassIntensity,
                 reducedMotion = prefs.reducedMotion,
                 hapticFeedback = prefs.hapticFeedback
@@ -295,6 +301,7 @@ private fun TabContentHost(
                 widgetConfigs = uiState.widgetConfigs,
                 hasUsagePermission = uiState.appUsage?.hasUsagePermission == true,
                 onThemeChange = viewModel::setThemeMode,
+                onDynamicColorChange = viewModel::setDynamicColor,
                 onGlassIntensityChange = viewModel::setGlassIntensity,
                 onReducedMotionChange = viewModel::setReducedMotion,
                 onHapticFeedbackChange = viewModel::setHapticFeedback,

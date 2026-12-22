@@ -26,6 +26,7 @@ class PreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     private object Keys {
         val APP_THEME = stringPreferencesKey("app_theme_mode")
+        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val DASHBOARD_SAMPLING_SECONDS = intPreferencesKey("dashboard_sampling_seconds")
         val GLASS_INTENSITY = stringPreferencesKey("glass_intensity")
         val REDUCED_MOTION = booleanPreferencesKey("reduced_motion")
@@ -46,6 +47,7 @@ class PreferencesRepository(private val dataStore: DataStore<Preferences>) {
         }.getOrDefault(GlassIntensity.BOLD)
         val reducedMotion = prefs[Keys.REDUCED_MOTION] ?: false
         val hapticFeedback = prefs[Keys.HAPTIC_FEEDBACK] ?: true
+        val dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: true
         val defaultWidgetJson = prefs[Keys.DEFAULT_WIDGET_CONFIG]
         val defaultWidget = if (defaultWidgetJson != null) {
             WidgetConfig.fromJson(defaultWidgetJson, 0)
@@ -54,6 +56,7 @@ class PreferencesRepository(private val dataStore: DataStore<Preferences>) {
         }
         AppPreferences(
             themeMode = theme,
+            dynamicColor = dynamicColor,
             dashboardSamplingSeconds = sampling,
             glassIntensity = glassIntensity,
             reducedMotion = reducedMotion,
@@ -78,6 +81,12 @@ class PreferencesRepository(private val dataStore: DataStore<Preferences>) {
     suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { prefs ->
             prefs[Keys.APP_THEME] = mode.name
+        }
+    }
+
+    suspend fun setDynamicColor(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[Keys.DYNAMIC_COLOR] = enabled
         }
     }
 

@@ -9,6 +9,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.data.PrismGraph
 import com.example.model.WidgetSizePreset
+import kotlinx.coroutines.flow.first
 
 class WidgetUpdateWorker(
     appContext: Context,
@@ -61,6 +62,7 @@ class WidgetUpdateWorker(
                 persistHistory = true,
                 origin = "widget"
             )
+            val dynamicColor = graph.preferencesRepository.appPreferences.first().dynamicColor
             var updatedCount = 0
 
             ALL_PROVIDERS.forEach { (providerClass, defaultPreset) ->
@@ -76,7 +78,8 @@ class WidgetUpdateWorker(
                         config = config,
                         snapshot = snapshot,
                         widthDp = minW,
-                        heightDp = minH
+                        heightDp = minH,
+                        dynamicColorEnabled = dynamicColor
                     )
                     appWidgetManager.updateAppWidget(widgetId, remoteViews)
                     updatedCount++
@@ -97,6 +100,7 @@ class WidgetUpdateWorker(
                 persistHistory = false,
                 origin = "widget"
             )
+            val dynamicColor = graph.preferencesRepository.appPreferences.first().dynamicColor
             val config = graph.preferencesRepository.getWidgetConfig(appWidgetId, defaultPreset)
             val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
             val minW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
@@ -107,7 +111,8 @@ class WidgetUpdateWorker(
                 config = config,
                 snapshot = snapshot,
                 widthDp = minW,
-                heightDp = minH
+                heightDp = minH,
+                dynamicColorEnabled = dynamicColor
             )
             appWidgetManager.updateAppWidget(appWidgetId, remoteViews)
         }

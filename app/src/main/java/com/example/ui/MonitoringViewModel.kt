@@ -124,6 +124,13 @@ class MonitoringViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    fun setDynamicColor(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsRepo.setDynamicColor(enabled)
+            WidgetScheduler.triggerImmediateRefresh(getApplication())
+        }
+    }
+
     fun setDashboardSamplingSeconds(seconds: Int) {
         viewModelScope.launch {
             prefsRepo.setDashboardSamplingSeconds(seconds)

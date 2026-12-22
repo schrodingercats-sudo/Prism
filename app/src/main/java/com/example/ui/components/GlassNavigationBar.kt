@@ -119,15 +119,12 @@ fun GlassNavigationBar(
     }
 
     val blurPx = with(density) { glass.backdropBlurRadius.toPx() }
-    val outerBorder = remember(colors.isDark, glass.borderTopAlpha, glass.borderBottomAlpha) {
-        Brush.verticalGradient(
-            colorStops = arrayOf(
-                0.0f to colors.glassSpecular.copy(alpha = glass.borderTopAlpha),
-                0.25f to colors.glassSpecular.copy(alpha = glass.borderTopAlpha * 0.32f),
-                0.78f to colors.cardBorder.copy(alpha = 0.25f),
-                1.0f to colors.glassSpecular.copy(alpha = glass.borderBottomAlpha * 1.45f)
-            )
-        )
+    val outerBorderColor = remember(colors.isDark, glass.borderTopAlpha) {
+        if (colors.isDark) {
+            Color.White.copy(alpha = glass.borderTopAlpha.coerceIn(0.16f, 0.28f))
+        } else {
+            Color.Black.copy(alpha = glass.borderTopAlpha.coerceIn(0.10f, 0.18f))
+        }
     }
 
     Box(
@@ -163,31 +160,14 @@ fun GlassNavigationBar(
                             ).asComposeRenderEffect()
                         }
                     }
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                colors.glassBaseTint.copy(alpha = (glass.navSurfaceAlpha + 0.08f).coerceAtMost(0.92f)),
-                                colors.glassBaseTint.copy(alpha = glass.navSurfaceAlpha)
-                            )
-                        )
-                    )
+                    .background(colors.glassBaseTint.copy(alpha = glass.navSurfaceAlpha))
             )
 
-            // Layer 2: Upper & lower specular liquid reflections + frosted outer rim
+            // Layer 2: Crisp neutral hairline capsule rim (zero colored glow or gradient)
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.0f to colors.glassSpecular.copy(alpha = glass.innerReflectionAlpha * 0.95f),
-                                0.30f to colors.glassSpecular.copy(alpha = glass.innerReflectionAlpha * 0.18f),
-                                0.72f to Color.Transparent,
-                                1.0f to colors.orbBlue.copy(alpha = 0.08f * glass.refractionStrength)
-                            )
-                        )
-                    )
-                    .border(1.1.dp, outerBorder, pillShape)
+                    .border(1.dp, outerBorderColor, pillShape)
             )
 
             // Layer 3: Continuous moving liquid-glass lens + crisp interactive items
@@ -328,20 +308,12 @@ fun GlassSelectionIndicator(
     val lensShape = RoundedCornerShape(999.dp)
 
     val verticalScale = 1f - (0.06f * stretch)
-    val lensFill = Brush.verticalGradient(
-        colorStops = arrayOf(
-            0.0f to colors.glassSpecular.copy(alpha = glass.lensAlpha * 1.15f),
-            0.42f to colors.memoryAccent.copy(alpha = if (colors.isDark) glass.lensAlpha * 0.60f else 0.16f),
-            1.0f to colors.glassSpecular.copy(alpha = glass.lensAlpha * 0.35f)
-        )
-    )
-    val lensRim = Brush.verticalGradient(
-        colorStops = arrayOf(
-            0.0f to colors.glassSpecular.copy(alpha = if (colors.isDark) 0.56f else 0.90f),
-            0.55f to colors.glassSpecular.copy(alpha = if (colors.isDark) 0.12f else 0.35f),
-            1.0f to colors.glassSpecular.copy(alpha = if (colors.isDark) 0.28f else 0.55f)
-        )
-    )
+    val lensFill = colors.memoryAccent.copy(alpha = if (colors.isDark) glass.lensAlpha else 0.14f)
+    val lensRim = if (colors.isDark) {
+        Color.White.copy(alpha = 0.22f)
+    } else {
+        Color.Black.copy(alpha = 0.12f)
+    }
 
     Box(
         modifier = modifier

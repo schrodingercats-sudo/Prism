@@ -1,5 +1,6 @@
 package com.example.ui.theme
 
+import android.content.Context
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -7,7 +8,9 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalContext
 import com.example.model.GlassIntensity
 import com.example.model.ThemeMode
 
@@ -36,27 +39,45 @@ object PrismTheme {
         get() = LocalMotionTokens.current
 }
 
-fun resolvePrismColors(themeMode: ThemeMode, systemDark: Boolean): PrismColors {
-    return when (themeMode) {
+fun resolvePrismColors(
+    themeMode: ThemeMode,
+    systemDark: Boolean,
+    context: Context? = null,
+    dynamicColor: Boolean = true
+): PrismColors {
+    val base = when (themeMode) {
         ThemeMode.DARK -> DarkCharcoalPrismColors
         ThemeMode.AMOLED -> AmoledPrismColors
         ThemeMode.LIGHT -> LightPrismColors
-        ThemeMode.SYSTEM -> if (systemDark) DarkCharcoalPrismColors else LightPrismColors
+        ThemeMode.SYSTEM -> if (systemDark) AmoledPrismColors else LightPrismColors
+    }
+    return if (dynamicColor && context != null) {
+        base.withWallpaperDynamicColors(context)
+    } else {
+        base
     }
 }
 
 @Composable
 fun PrismAppTheme(
     themeMode: ThemeMode = ThemeMode.DARK,
+    dynamicColor: Boolean = true,
     glassIntensity: GlassIntensity = GlassIntensity.BOLD,
     reducedMotion: Boolean = false,
     hapticFeedback: Boolean = true,
     content: @Composable () -> Unit
 ) {
+    val context = LocalContext.current
     val systemDark = isSystemInDarkTheme()
-    val prismColors = resolvePrismColors(themeMode, systemDark)
-    val glassTokens = GlassDesignTokens.forIntensity(glassIntensity, prismColors.isDark)
-    val motionTokens = MotionTokens(reducedMotion = reducedMotion, hapticFeedback = hapticFeedback)
+    val prismColors = remember(themeMode, systemDark, dynamicColor, context) {
+        resolvePrismColors(themeMode, systemDark, context, dynamicColor)
+    }
+    val glassTokens = remember(glassIntensity, prismColors.isDark) {
+        GlassDesignTokens.forIntensity(glassIntensity, prismColors.isDark)
+    }
+    val motionTokens = remember(reducedMotion, hapticFeedback) {
+        MotionTokens(reducedMotion = reducedMotion, hapticFeedback = hapticFeedback)
+    }
 
     val materialScheme = if (prismColors.isDark) {
         darkColorScheme(

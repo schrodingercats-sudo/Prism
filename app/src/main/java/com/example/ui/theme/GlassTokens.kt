@@ -10,9 +10,8 @@ import androidx.compose.ui.unit.dp
 import com.example.model.GlassIntensity
 
 /**
- * Centralized Liquid Glass material & spacing tokens.
- * Default calibration targets a bold, high-refraction Apple Liquid Glass aesthetic
- * while preserving crisp unblurred foreground readability on 120Hz OLED displays.
+ * Centralized neutral frosted-glass material & spacing tokens sitting over pure flat
+ * Black, AMOLED Black (#000000), or White (#FFFFFF) backgrounds. Zero gradients or colored orbs.
  */
 @Immutable
 data class GlassDesignTokens(
@@ -26,12 +25,11 @@ data class GlassDesignTokens(
     val innerReflectionAlpha: Float,
     val refractionStrength: Float,
     val backdropBlurRadius: Dp,
-    val orbOpacity: Float,
     val cardCornerRadius: Dp = 24.dp,
     val innerCornerRadius: Dp = 14.dp,
     val pillCornerRadius: Dp = 999.dp,
-    val cardElevation: Dp = 10.dp,
-    val navElevation: Dp = 18.dp,
+    val cardElevation: Dp = 6.dp,
+    val navElevation: Dp = 14.dp,
     val spaceXs: Dp = 4.dp,
     val spaceSm: Dp = 8.dp,
     val spaceMd: Dp = 12.dp,
@@ -44,42 +42,39 @@ data class GlassDesignTokens(
             return when (intensity) {
                 GlassIntensity.SUBTLE -> GlassDesignTokens(
                     intensity = intensity,
-                    surfaceAlpha = if (isDark) 0.72f else 0.84f,
-                    navSurfaceAlpha = if (isDark) 0.76f else 0.86f,
-                    lensAlpha = if (isDark) 0.16f else 0.22f,
-                    secondarySurfaceAlpha = if (isDark) 0.56f else 0.72f,
-                    borderTopAlpha = if (isDark) 0.22f else 0.65f,
-                    borderBottomAlpha = if (isDark) 0.08f else 0.16f,
-                    innerReflectionAlpha = if (isDark) 0.08f else 0.28f,
+                    surfaceAlpha = if (isDark) 0.88f else 0.92f,
+                    navSurfaceAlpha = if (isDark) 0.86f else 0.92f,
+                    lensAlpha = if (isDark) 0.14f else 0.12f,
+                    secondarySurfaceAlpha = if (isDark) 0.72f else 0.82f,
+                    borderTopAlpha = if (isDark) 0.16f else 0.14f,
+                    borderBottomAlpha = if (isDark) 0.10f else 0.10f,
+                    innerReflectionAlpha = 0f,
                     refractionStrength = 0.35f,
-                    backdropBlurRadius = 10.dp,
-                    orbOpacity = if (isDark) 0.18f else 0.16f
+                    backdropBlurRadius = 10.dp
                 )
                 GlassIntensity.BALANCED -> GlassDesignTokens(
                     intensity = intensity,
-                    surfaceAlpha = if (isDark) 0.54f else 0.72f,
-                    navSurfaceAlpha = if (isDark) 0.58f else 0.74f,
-                    lensAlpha = if (isDark) 0.22f else 0.30f,
-                    secondarySurfaceAlpha = if (isDark) 0.44f else 0.60f,
-                    borderTopAlpha = if (isDark) 0.34f else 0.82f,
-                    borderBottomAlpha = if (isDark) 0.11f else 0.20f,
-                    innerReflectionAlpha = if (isDark) 0.14f else 0.42f,
+                    surfaceAlpha = if (isDark) 0.74f else 0.84f,
+                    navSurfaceAlpha = if (isDark) 0.72f else 0.84f,
+                    lensAlpha = if (isDark) 0.18f else 0.16f,
+                    secondarySurfaceAlpha = if (isDark) 0.58f else 0.72f,
+                    borderTopAlpha = if (isDark) 0.22f else 0.16f,
+                    borderBottomAlpha = if (isDark) 0.12f else 0.10f,
+                    innerReflectionAlpha = 0f,
                     refractionStrength = 0.68f,
-                    backdropBlurRadius = 18.dp,
-                    orbOpacity = if (isDark) 0.30f else 0.24f
+                    backdropBlurRadius = 18.dp
                 )
                 GlassIntensity.BOLD -> GlassDesignTokens(
                     intensity = intensity,
-                    surfaceAlpha = if (isDark) 0.38f else 0.56f,
-                    navSurfaceAlpha = if (isDark) 0.40f else 0.58f,
-                    lensAlpha = if (isDark) 0.28f else 0.38f,
-                    secondarySurfaceAlpha = if (isDark) 0.32f else 0.46f,
-                    borderTopAlpha = if (isDark) 0.48f else 0.92f,
-                    borderBottomAlpha = if (isDark) 0.16f else 0.24f,
-                    innerReflectionAlpha = if (isDark) 0.22f else 0.56f,
+                    surfaceAlpha = if (isDark) 0.62f else 0.76f,
+                    navSurfaceAlpha = if (isDark) 0.60f else 0.74f,
+                    lensAlpha = if (isDark) 0.22f else 0.20f,
+                    secondarySurfaceAlpha = if (isDark) 0.48f else 0.62f,
+                    borderTopAlpha = if (isDark) 0.28f else 0.20f,
+                    borderBottomAlpha = if (isDark) 0.14f else 0.12f,
+                    innerReflectionAlpha = 0f,
                     refractionStrength = 1.0f,
-                    backdropBlurRadius = 26.dp,
-                    orbOpacity = if (isDark) 0.42f else 0.32f
+                    backdropBlurRadius = 24.dp
                 )
             }
         }

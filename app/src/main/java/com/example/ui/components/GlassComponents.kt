@@ -89,26 +89,12 @@ fun GlassSurface(
     val baseTint = tintOverride ?: colors.glassBaseTint
     val blurPx = with(density) { (glass.backdropBlurRadius * 0.72f).toPx() }
 
-    val borderBrush = remember(colors.isDark, glass.borderTopAlpha, glass.borderBottomAlpha) {
-        Brush.verticalGradient(
-            colorStops = arrayOf(
-                0.0f to colors.glassSpecular.copy(alpha = glass.borderTopAlpha),
-                0.22f to colors.glassSpecular.copy(alpha = glass.borderTopAlpha * 0.42f),
-                0.76f to colors.cardBorder.copy(alpha = if (colors.isDark) 0.24f else 0.35f),
-                1.0f to colors.glassSpecular.copy(alpha = glass.borderBottomAlpha)
-            )
-        )
-    }
-
-    val specularSheen = remember(colors.isDark, glass.innerReflectionAlpha) {
-        Brush.linearGradient(
-            colorStops = arrayOf(
-                0.0f to colors.glassSpecular.copy(alpha = glass.innerReflectionAlpha),
-                0.35f to colors.glassSpecular.copy(alpha = glass.innerReflectionAlpha * 0.25f),
-                0.68f to Color.Transparent,
-                1.0f to colors.glassSpecular.copy(alpha = glass.innerReflectionAlpha * 0.30f)
-            )
-        )
+    val borderColor = remember(colors.isDark, glass.borderTopAlpha) {
+        if (colors.isDark) {
+            Color.White.copy(alpha = glass.borderTopAlpha.coerceIn(0.12f, 0.24f))
+        } else {
+            Color.Black.copy(alpha = glass.borderTopAlpha.coerceIn(0.08f, 0.16f))
+        }
     }
 
     Box(
@@ -116,12 +102,12 @@ fun GlassSurface(
             .shadow(
                 elevation = elevation,
                 shape = shape,
-                ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.48f else 0.14f),
-                spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.56f else 0.16f)
+                ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.36f else 0.08f),
+                spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.44f else 0.10f)
             )
             .clip(shape)
     ) {
-        // Layer 1: Optical blurred glass substrate (never wraps foreground text/icons)
+        // Layer 1: Neutral frosted glass substrate (never blurs foreground text/icons; zero colored gradients)
         Box(
             modifier = Modifier
                 .matchParentSize()
@@ -135,31 +121,13 @@ fun GlassSurface(
                     }
                 }
                 .background(baseTint.copy(alpha = alpha))
-        ) {
-            if (showInnerGlow && glass.refractionStrength > 0.2f) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .background(
-                            Brush.radialGradient(
-                                colors = listOf(
-                                    colors.orbBlue.copy(alpha = 0.09f * glass.refractionStrength),
-                                    Color.Transparent
-                                ),
-                                center = Offset(80f, 30f),
-                                radius = 480f
-                            )
-                        )
-                )
-            }
-        }
+        )
 
-        // Layer 2: Specular inner reflection & crisp frosted rim highlight
+        // Layer 2: Crisp neutral hairline border
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .background(specularSheen)
-                .border(width = 1.dp, brush = borderBrush, shape = shape)
+                .border(width = 1.dp, color = borderColor, shape = shape)
         )
 
         // Layer 3: Razor-sharp unblurred foreground content
@@ -457,18 +425,9 @@ fun AnimatedProgressBar(
         val fillW = (size.width * animated).coerceIn(0f, size.width)
         if (fillW > 1f) {
             drawRoundRect(
-                brush = Brush.horizontalGradient(
-                    colors = listOf(color.copy(alpha = 0.86f), color)
-                ),
+                color = color,
                 topLeft = Offset.Zero,
                 size = Size(fillW, size.height),
-                cornerRadius = radius
-            )
-            // Subtle upper specular sheen on the active fill
-            drawRoundRect(
-                color = Color.White.copy(alpha = 0.24f),
-                topLeft = Offset(0f, 0f),
-                size = Size(fillW, size.height * 0.42f),
                 cornerRadius = radius
             )
         }

@@ -29,7 +29,7 @@
                 android:layout_weight="1"
                 android:maxLines="1"
                 android:text="Prism"
-                android:textColor="#F4F7FC"
+                android:textColor="#F5F5F5"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -60,14 +60,14 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="RAM"
-                    android:textColor="#9BAAC2"
+                    android:textColor="#A8A8A8"
                     android:textSize="11sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="68%"
-                    android:textColor="#F4F7FC"
+                    android:textColor="#F5F5F5"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -92,14 +92,14 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Battery"
-                    android:textColor="#9BAAC2"
+                    android:textColor="#A8A8A8"
                     android:textSize="11sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="84%"
-                    android:textColor="#F4F7FC"
+                    android:textColor="#F5F5F5"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -124,7 +124,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Batt Temp"
-                    android:textColor="#9BAAC2"
+                    android:textColor="#A8A8A8"
                     android:textSize="11sp" />
 
                 <TextView
@@ -152,7 +152,7 @@
             android:layout_marginTop="4dp"
             android:maxLines="1"
             android:text="5.4 / 8.0 GB · Preview"
-            android:textColor="#7A8BA6"
+            android:textColor="#757575"
             android:textSize="9sp" />
     </LinearLayout>
 </FrameLayout>

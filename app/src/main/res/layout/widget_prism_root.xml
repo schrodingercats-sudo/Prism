@@ -504,7 +504,7 @@
                     android:ellipsize="end"
                     android:fontFamily="monospace"
                     android:maxLines="1"
-                    android:textColor="#5DD6C0"
+                    android:textColor="#A8A8A8"
                     android:textSize="10sp" />
 
                 <TextView

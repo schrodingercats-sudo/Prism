@@ -2,14 +2,9 @@ package com.example.widget
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.DashPathEffect
-import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RadialGradient
 import android.graphics.RectF
-import android.graphics.Shader
 
 data class WidgetBarSegment(
     val fraction: Float,
@@ -19,8 +14,8 @@ data class WidgetBarSegment(
 object WidgetBitmapRenderer {
 
     /**
-     * Renders a Liquid Glass rounded surface with vertical tint gradient, soft ambient
-     * sapphire/violet refraction light wells, top specular sheen, and dual-weight hairline rim.
+     * Renders a crisp flat solid rounded card background (pure Black / AMOLED Black / White)
+     * with a clean neutral hairline border. Zero gradients, zero glowing orbs, zero purple.
      */
     fun renderCardBackground(
         widthPx: Int,
@@ -29,8 +24,8 @@ object WidgetBitmapRenderer {
         fillColorInt: Int,
         borderColorInt: Int,
         borderWidthPx: Float,
-        isDark: Boolean = true,
-        accentColorInt: Int = Color.rgb(120, 169, 250)
+        @Suppress("UNUSED_PARAMETER") isDark: Boolean = true,
+        @Suppress("UNUSED_PARAMETER") accentColorInt: Int = fillColorInt
     ): Bitmap {
         val w = widthPx.coerceAtLeast(32)
         val h = heightPx.coerceAtLeast(32)
@@ -39,98 +34,17 @@ object WidgetBitmapRenderer {
 
         val inset = borderWidthPx / 2f
         val rect = RectF(inset, inset, w - inset, h - inset)
-        val clipPath = Path().apply {
-            addRoundRect(rect, cornerRadiusPx, cornerRadiusPx, Path.Direction.CW)
-        }
 
-        val alpha = Color.alpha(fillColorInt).coerceIn(110, 255)
-        val r = Color.red(fillColorInt)
-        val g = Color.green(fillColorInt)
-        val b = Color.blue(fillColorInt)
-
-        val topColor = Color.argb(
-            (alpha * 1.04f).toInt().coerceIn(0, 255),
-            (r + if (isDark) 16 else 8).coerceIn(0, 255),
-            (g + if (isDark) 20 else 8).coerceIn(0, 255),
-            (b + if (isDark) 32 else 12).coerceIn(0, 255)
-        )
-        val bottomColor = Color.argb(
-            (alpha * 0.94f).toInt().coerceIn(0, 255),
-            (r - if (isDark) 6 else 10).coerceIn(0, 255),
-            (g - if (isDark) 6 else 10).coerceIn(0, 255),
-            (b - if (isDark) 2 else 6).coerceIn(0, 255)
-        )
-
-        canvas.save()
-        canvas.clipPath(clipPath)
-
-        // Base glass tint gradient
-        val basePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.FILL
-            shader = LinearGradient(0f, 0f, w * 0.35f, h.toFloat(), topColor, bottomColor, Shader.TileMode.CLAMP)
+            color = fillColorInt
         }
-        canvas.drawRect(rect, basePaint)
+        canvas.drawRoundRect(rect, cornerRadiusPx, cornerRadiusPx, fillPaint)
 
-        // Soft top-left ambient refraction light well
-        val blob1Radius = maxOf(w, h) * 0.65f
-        val blob1Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(
-                w * 0.14f,
-                h * 0.12f,
-                blob1Radius,
-                Color.argb(if (isDark) 56 else 42, Color.red(accentColorInt), Color.green(accentColorInt), Color.blue(accentColorInt)),
-                Color.TRANSPARENT,
-                Shader.TileMode.CLAMP
-            )
-        }
-        canvas.drawRect(rect, blob1Paint)
-
-        // Soft bottom-right violet ambient light well
-        val blob2Radius = maxOf(w, h) * 0.58f
-        val blob2Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(
-                w * 0.88f,
-                h * 0.90f,
-                blob2Radius,
-                Color.argb(if (isDark) 44 else 30, 179, 154, 245),
-                Color.TRANSPARENT,
-                Shader.TileMode.CLAMP
-            )
-        }
-        canvas.drawRect(rect, blob2Paint)
-
-        // Smooth top specular sheen fade (no hard horizontal edge)
-        val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(
-                0f,
-                0f,
-                0f,
-                h * 0.42f,
-                Color.argb(if (isDark) 34 else 95, 255, 255, 255),
-                Color.TRANSPARENT,
-                Shader.TileMode.CLAMP
-            )
-        }
-        canvas.drawRect(0f, 0f, w.toFloat(), h * 0.42f, sheenPaint)
-        canvas.restore()
-
-        // Outer refractive gradient rim (bright upper edge, soft lower edge)
-        val rimTop = Color.argb(
-            if (isDark) 132 else 210,
-            255,
-            255,
-            255
-        )
-        val rimBottom = Color.argb(
-            (Color.alpha(borderColorInt) * 0.65f).toInt().coerceIn(32, 110),
-            Color.red(borderColorInt),
-            Color.green(borderColorInt),
-            Color.blue(borderColorInt)
-        )
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = borderWidthPx.coerceAtLeast(1.5f)
-            shader = LinearGradient(0f, 0f, 0f, h.toFloat(), rimTop, rimBottom, Shader.TileMode.CLAMP)
+            color = borderColorInt
+            strokeWidth = borderWidthPx.coerceAtLeast(1.25f)
         }
         canvas.drawRoundRect(rect, cornerRadiusPx, cornerRadiusPx, borderPaint)
 

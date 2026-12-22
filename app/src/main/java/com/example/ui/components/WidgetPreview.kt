@@ -27,10 +27,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.model.AccentPreset
 import com.example.model.DisplayMode
 import com.example.model.SystemSnapshot
 import com.example.model.TelemetryFormatter
@@ -53,10 +54,26 @@ fun WidgetPreview(
         ThemeMode.DARK, ThemeMode.AMOLED -> true
         ThemeMode.SYSTEM -> systemDark
     }
-    val palette = resolvePrismColors(config.themeMode, systemDark)
-        .withAccentPreset(config.accentPreset)
+    val context = LocalContext.current
+    val palette = resolvePrismColors(
+        themeMode = config.themeMode,
+        systemDark = systemDark,
+        context = context,
+        dynamicColor = config.accentPreset == AccentPreset.PRISM_DEFAULT
+    ).let { base ->
+        if (config.accentPreset != AccentPreset.PRISM_DEFAULT) {
+            base.withAccentPreset(config.accentPreset)
+        } else {
+            base
+        }
+    }
 
-    val baseBg = config.customBackgroundColor?.let { Color(it) } ?: palette.cardBackground
+    val baseBg = config.customBackgroundColor?.let { Color(it) } ?: when (config.themeMode) {
+        ThemeMode.AMOLED -> Color.Black
+        ThemeMode.LIGHT -> Color.White
+        ThemeMode.DARK -> Color(0xFF0D0D0D)
+        ThemeMode.SYSTEM -> if (systemDark) Color.Black else Color.White
+    }
     val cardAlpha = config.backgroundOpacity.coerceIn(0.45f, 1f)
     val corner = config.cornerRadiusDp.coerceIn(14, 32).dp
 
@@ -74,21 +91,9 @@ fun WidgetPreview(
         else -> 380.dp
     }
 
-    val rimBrush = Brush.verticalGradient(
-        colors = listOf(
-            Color.White.copy(alpha = if (isDark) 0.44f else 0.85f),
-            palette.cardBorder.copy(alpha = if (isDark) 0.35f else 0.55f)
-        )
-    )
-    val glassBgBrush = Brush.linearGradient(
-        colors = listOf(
-            baseBg.copy(alpha = (cardAlpha * 0.96f).coerceIn(0f, 1f)),
-            palette.memoryAccent.copy(alpha = if (isDark) 0.12f else 0.08f),
-            baseBg.copy(alpha = (cardAlpha * 0.86f).coerceIn(0f, 1f))
-        )
-    )
-    val tileSurfaceColor = if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.04f)
-    val tileBorder = BorderStroke(0.75.dp, if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f))
+    val borderColor = if (isDark) Color(0xFF2C2C2C) else Color(0xFFDCDCDC)
+    val tileSurfaceColor = if (isDark) Color(0xFF141414) else Color(0xFFF4F4F4)
+    val tileBorder = BorderStroke(0.75.dp, if (isDark) Color(0xFF262626) else Color(0xFFE0E0E0))
 
     Box(
         modifier = modifier.fillMaxWidth(),
@@ -99,13 +104,11 @@ fun WidgetPreview(
                 .widthIn(max = maxPreviewWidth)
                 .fillMaxWidth(),
             shape = RoundedCornerShape(corner),
-            color = Color.Transparent,
-            border = BorderStroke(1.dp, rimBrush)
+            color = baseBg.copy(alpha = cardAlpha),
+            border = BorderStroke(1.dp, borderColor)
         ) {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(glassBgBrush, RoundedCornerShape(corner))
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),

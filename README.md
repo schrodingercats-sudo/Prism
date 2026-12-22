@@ -26,7 +26,7 @@ All four widgets dynamically adapt layout, grid density, and typography when res
 ### 2. Three-Tab Control Center
 - **Overview**: System overview card, 20×10 Memory Allocation Grid (with reclaimable-memory note and Refresh action), CPU & Thermals card, Internal Storage card, Battery card, Network Activity card with real-sample sparklines, and dynamic Device Information card.
 - **Activity**: Optional `UsageStatsManager` historical app usage (sortable by Recently Used, Most Used Today, Longest Foreground, and App Name), explicit Android process-restriction transparency, own-process PSS readout, and a **Room-persisted local monitoring history** that survives sessions.
-- **Settings**: Live interactive **Widget Studio** with per-instance editing (size, visible metrics & ordering, theme, custom background color & opacity, accent presets, corner radius, grid density, compact/detailed mode, timestamp visibility, and WorkManager update cadence), app-wide themes (**Dark Charcoal**, **AMOLED**, **Light**, **System**), foreground polling speed, and privacy status.
+- **Settings**: Live interactive **Widget Studio** with per-instance editing (size, visible metrics & ordering, theme, custom background color & opacity, accent presets, corner radius, grid density, compact/detailed mode, timestamp visibility, and WorkManager update cadence), app-wide flat themes (**Black**, **AMOLED Black**, **White**, **System**), Android 12+ wallpaper color matching (Material You), foreground polling speed, and privacy status.
 
 ---
 
@@ -59,7 +59,7 @@ A ready-to-install **universal APK** is included directly in this repository:
 
 - **Direct file**: [`releases/prism-universal.apk`](releases/prism-universal.apk) (`~20 MB`)
 - **Checksum file**: [`releases/prism-universal.apk.sha256`](releases/prism-universal.apk.sha256)
-- **SHA-256**: `b9a637aa74317ae8ee1ae8fc6d17f8f649d96a0e715631e156babce64caf9724`
+- **SHA-256**: `9ed261283486edf095d53a8e887260453f9b6f42fcef26b94692736a296270ef`
 
 ### Device Compatibility
 - **Android versions**: Android 7.0 (`minSdk 24`) through Android 16 (`targetSdk 36`)

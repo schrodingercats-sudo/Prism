@@ -83,8 +83,8 @@ object PrismWidgetRenderer {
         val sampleConfig = WidgetConfig(
             appWidgetId = -1,
             sizePreset = preset,
-            themeMode = ThemeMode.DARK,
-            backgroundOpacity = 0.86f,
+            themeMode = ThemeMode.AMOLED,
+            backgroundOpacity = 1.0f,
             cornerRadiusDp = 24,
             showTimestamp = true
         )
@@ -106,7 +106,8 @@ object PrismWidgetRenderer {
         snapshot: SystemSnapshot,
         widthDp: Int = 0,
         heightDp: Int = 0,
-        isPickerPreview: Boolean = false
+        isPickerPreview: Boolean = false,
+        dynamicColorEnabled: Boolean = true
     ): RemoteViews {
         val effectivePreset = if (isPickerPreview) {
             config.sizePreset
@@ -131,16 +132,32 @@ object PrismWidgetRenderer {
             ThemeMode.SYSTEM -> nightMode
         }
 
-        val palette = resolvePrismColors(config.themeMode, nightMode).withAccentPreset(config.accentPreset)
-        val baseFill = config.customBackgroundColor?.toInt() ?: if (isDark) Color.rgb(18, 25, 38) else Color.rgb(244, 247, 252)
+        val palette = resolvePrismColors(
+            themeMode = config.themeMode,
+            systemDark = nightMode,
+            context = if (isPickerPreview) null else context,
+            dynamicColor = !isPickerPreview && dynamicColorEnabled
+        ).let { base ->
+            if (config.accentPreset != com.example.model.AccentPreset.PRISM_DEFAULT) {
+                base.withAccentPreset(config.accentPreset)
+            } else {
+                base
+            }
+        }
+        val baseFill = config.customBackgroundColor?.toInt() ?: when (config.themeMode) {
+            ThemeMode.AMOLED -> Color.BLACK
+            ThemeMode.LIGHT -> Color.WHITE
+            ThemeMode.DARK -> Color.rgb(13, 13, 13)
+            ThemeMode.SYSTEM -> if (nightMode) Color.BLACK else Color.WHITE
+        }
         val alphaByte = (config.backgroundOpacity.coerceIn(0.45f, 1f) * 255f).roundToInt().coerceIn(115, 255)
         val fillColorInt = Color.argb(alphaByte, Color.red(baseFill), Color.green(baseFill), Color.blue(baseFill))
-        val borderColorInt = if (isDark) Color.argb(92, 255, 255, 255) else Color.argb(110, 30, 48, 80)
+        val borderColorInt = if (isDark) Color.rgb(44, 44, 44) else Color.rgb(220, 220, 220)
 
-        val primaryTextInt = if (isDark) Color.rgb(244, 247, 252) else Color.rgb(20, 26, 38)
-        val secondaryTextInt = if (isDark) Color.rgb(155, 170, 194) else Color.rgb(86, 100, 124)
-        val mutedTextInt = if (isDark) Color.rgb(122, 139, 166) else Color.rgb(112, 126, 148)
-        val inactiveInt = if (isDark) Color.argb(42, 255, 255, 255) else Color.argb(28, 20, 36, 68)
+        val primaryTextInt = if (isDark) Color.rgb(245, 245, 245) else Color.rgb(17, 17, 17)
+        val secondaryTextInt = if (isDark) Color.rgb(168, 168, 168) else Color.rgb(85, 85, 85)
+        val mutedTextInt = if (isDark) Color.rgb(117, 117, 117) else Color.rgb(128, 128, 128)
+        val inactiveInt = if (isDark) Color.rgb(42, 42, 42) else Color.rgb(226, 226, 226)
 
         val memAccentInt = palette.memoryAccent.toArgb()
         val storageAccentInt = palette.storageAccent.toArgb()
@@ -166,7 +183,7 @@ object PrismWidgetRenderer {
             cornerRadiusPx = config.cornerRadiusDp.coerceIn(14, 32) * density,
             fillColorInt = fillColorInt,
             borderColorInt = borderColorInt,
-            borderWidthPx = 1.1f * density,
+            borderWidthPx = 1.0f * density,
             isDark = isDark,
             accentColorInt = memAccentInt
         )

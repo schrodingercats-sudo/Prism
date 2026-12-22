@@ -63,6 +63,7 @@ fun SettingsScreen(
     widgetConfigs: Map<Int, WidgetConfig>,
     hasUsagePermission: Boolean,
     onThemeChange: (ThemeMode) -> Unit,
+    onDynamicColorChange: (Boolean) -> Unit,
     onGlassIntensityChange: (GlassIntensity) -> Unit,
     onReducedMotionChange: (Boolean) -> Unit,
     onHapticFeedbackChange: (Boolean) -> Unit,
@@ -127,7 +128,7 @@ fun SettingsScreen(
                             color = colors.primaryText
                         )
                         Text(
-                            text = "Liquid Glass, widgets & privacy",
+                            text = "Theme, wallpaper colors & widgets",
                             style = PrismTextStyles.supporting,
                             color = colors.secondaryText
                         )
@@ -143,12 +144,12 @@ fun SettingsScreen(
 
             item(key = "liquid_glass_prefs_card") {
                 GlassCard(
-                    title = "Appearance & Liquid Glass",
+                    title = "Appearance",
                     icon = Icons.Outlined.AutoAwesome,
                     iconTint = colors.memoryAccent
                 ) {
                     Text(
-                        text = "Theme",
+                        text = "Background theme",
                         style = PrismTextStyles.metricLabel,
                         color = colors.secondaryText
                     )
@@ -167,9 +168,26 @@ fun SettingsScreen(
                         }
                     }
 
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Match wallpaper colors", style = PrismTextStyles.metricLabel, color = colors.primaryText)
+                            Text("Uses Android Material You accents on Android 12+", style = PrismTextStyles.supporting, color = colors.mutedText)
+                        }
+                        GlassToggle(
+                            checked = appPreferences.dynamicColor,
+                            onCheckedChange = onDynamicColorChange,
+                            modifier = Modifier.testTag("toggle_dynamic_color")
+                        )
+                    }
+
                     Spacer(modifier = Modifier.height(14.dp))
                     Text(
-                        text = "Glass refraction intensity",
+                        text = "Card frost intensity",
                         style = PrismTextStyles.metricLabel,
                         color = colors.secondaryText
                     )

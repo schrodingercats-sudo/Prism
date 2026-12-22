@@ -4,9 +4,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 enum class ThemeMode(val label: String) {
-    DARK("Dark Charcoal"),
-    AMOLED("AMOLED"),
-    LIGHT("Light"),
+    DARK("Black"),
+    AMOLED("AMOLED Black"),
+    LIGHT("White"),
     SYSTEM("System")
 }
 
@@ -51,17 +51,17 @@ enum class AccentPreset(
     val tempHex: Long
 ) {
     PRISM_DEFAULT(
-        label = "Prism Default",
-        memoryHex = 0xFF78A9FA,
-        storageHex = 0xFFB39AF5,
-        networkHex = 0xFF5DD6C0,
-        batteryHex = 0xFF8BCB88,
+        label = "Neutral",
+        memoryHex = 0xFFD4D8E0,
+        storageHex = 0xFF9EA5B4,
+        networkHex = 0xFF6BC9B8,
+        batteryHex = 0xFF81C784,
         tempHex = 0xFFF2AC63
     ),
     COOL_SLATE(
         label = "Cool Slate",
         memoryHex = 0xFF60A5FA,
-        storageHex = 0xFF818CF8,
+        storageHex = 0xFF8E9AAF,
         networkHex = 0xFF34D399,
         batteryHex = 0xFF4ADE80,
         tempHex = 0xFFFBBF24
@@ -189,6 +189,7 @@ enum class GlassIntensity(val label: String) {
 
 data class AppPreferences(
     val themeMode: ThemeMode = ThemeMode.DARK,
+    val dynamicColor: Boolean = true,
     val dashboardSamplingSeconds: Int = 2,
     val glassIntensity: GlassIntensity = GlassIntensity.BOLD,
     val reducedMotion: Boolean = false,
